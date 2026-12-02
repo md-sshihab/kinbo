@@ -1,0 +1,73 @@
+
+from typing import Annotated
+
+from fastapi import APIRouter, Depends, Query, status
+
+from app.modules.catalog.dependencies import ProductServiceDep
+from app.modules.catalog.schemas import (
+    Page,
+    ProductCreate,
+    ProductFilters,
+    ProductRead,
+    ProductUpdate,
+)
+from app.modules.users.dependencies import AdminDep, require_admin
+
+router = APIRouter(prefix="/products", tags=["products"])
+
+
+@router.get("", response_model=Page)
+async def list_products(
+    filters: Annotated[ProductFilters, Query()],
+    service: ProductServiceDep,
+) -> Page:
+    return await service.get_all_products(filters)
+
+
+@router.get("/{slug}", response_model=ProductRead)
+async def get_product(
+    slug: str,
+    service: ProductServiceDep,
+) -> ProductRead:
+    return await service.get_product(slug)
+
+
+@router.post(
+    "",
+    response_model=ProductRead,
+    status_code=status.HTTP_201_CREATED,
+    dependencies=[Depends(require_admin)],
+)
+async def create_product(
+    data: ProductCreate,
+    service: ProductServiceDep,
+    admin: AdminDep,
+) -> ProductRead:
+    return await service.create_product(data, admin.id)
+
+
+@router.patch(
+    "/{slug}",
+    response_model=ProductRead,
+    dependencies=[Depends(require_admin)],
+)
+async def update_product(
+    slug: str,
+    data: ProductUpdate,
+    service: ProductServiceDep,
+    admin: AdminDep,
+) -> ProductRead:
+    return await service.update_product(slug, data, admin.id)
+
+
+@router.delete(
+    "/{slug}",
+    status_code=status.HTTP_204_NO_CONTENT,
+    dependencies=[Depends(require_admin)],
+)
+async def archive_product(
+    slug: str,
+    service: ProductServiceDep,
+    admin: AdminDep,
+) -> None:
+    await service.archive_product(slug, admin.id)
