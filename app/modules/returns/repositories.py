@@ -1,4 +1,3 @@
-
 from uuid import UUID
 
 from sqlalchemy import func, select
@@ -55,9 +54,7 @@ class ReturnRepository:
         page: int = 1,
         page_size: int = 10,
     ) -> tuple[list[ReturnRequest], int]:
-        base = select(ReturnRequest).where(
-            ReturnRequest.user_id == user_id
-        )
+        base = select(ReturnRequest).where(ReturnRequest.user_id == user_id)
 
         total = await self.db_session.scalar(
             select(func.count()).select_from(
@@ -111,7 +108,6 @@ class ReturnRepository:
         )
         result = await self.db_session.scalars(stmt)
         return list(result.all())
-
 
     async def save(
         self,

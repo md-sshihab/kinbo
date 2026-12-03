@@ -1,5 +1,4 @@
-
-from datetime import datetime, timezone
+from datetime import UTC, datetime
 from uuid import UUID
 
 from app.core.exceptions.errors import (
@@ -7,6 +6,7 @@ from app.core.exceptions.errors import (
     ForbiddenError,
     NotFoundError,
 )
+from app.modules.audit_logs.repositories import AuditLogRepository
 from app.modules.deliveries.models import (
     Delivery,
     DeliveryStatus,
@@ -20,12 +20,10 @@ from app.modules.deliveries.schemas import (
     DeliveryRead,
     DeliveryTrackingEventRead,
 )
-
+from app.modules.notifications.models import Notification, NotificationType
+from app.modules.notifications.repositories import NotificationRepository
 from app.modules.orders.models import OrderStatus
 from app.modules.orders.repositories import OrderRepository
-from app.modules.notifications.repositories import NotificationRepository
-from app.modules.notifications.models import Notification, NotificationType
-from app.modules.audit_logs.repositories import AuditLogRepository
 
 
 class DeliveryService:
@@ -46,9 +44,7 @@ class DeliveryService:
         data: DeliveryCreate,
         admin_id: UUID,
     ) -> DeliveryRead:
-        order = await self.order_repo.get_by_id_for_update(
-            data.order_id
-        )
+        order = await self.order_repo.get_by_id_for_update(data.order_id)
 
         if order is None:
             raise NotFoundError("Order", str(data.order_id))
@@ -59,9 +55,7 @@ class DeliveryService:
                 "Only processing orders can be assigned for delivery.",
             )
 
-        existing = await self.delivery_repo.get_by_order_id(
-            data.order_id
-        )
+        existing = await self.delivery_repo.get_by_order_id(data.order_id)
 
         if existing is not None:
             raise ConflictError(
@@ -90,9 +84,7 @@ class DeliveryService:
                 "action": "CREATE",
                 "resource_type": "DELIVERY",
                 "resource_id": str(created.id),
-                "description": (
-                    f"Admin created delivery for order {order.id}"
-                ),
+                "description": (f"Admin created delivery for order {order.id}"),
                 "new_values": {
                     "order_id": str(order.id),
                     "status": created.status.value,
@@ -108,9 +100,7 @@ class DeliveryService:
         data: DeliveryAssign,
         admin_id: UUID,
     ) -> DeliveryRead:
-        delivery = await self.delivery_repo.get_by_id_for_update(
-            delivery_id
-        )
+        delivery = await self.delivery_repo.get_by_id_for_update(delivery_id)
 
         if delivery is None:
             raise NotFoundError("Delivery", str(delivery_id))
@@ -145,9 +135,7 @@ class DeliveryService:
             DeliveryTrackingEvent(
                 delivery_id=delivery.id,
                 status=delivery.status,
-                description=(
-                    f"Assigned to courier {delivery.courier_name}"
-                ),
+                description=(f"Assigned to courier {delivery.courier_name}"),
             )
         )
 
@@ -179,9 +167,7 @@ class DeliveryService:
         failed_reason: str | None = None,
         admin_id: UUID | None = None,
     ) -> DeliveryRead:
-        delivery = await self.delivery_repo.get_by_id_for_update(
-            delivery_id
-        )
+        delivery = await self.delivery_repo.get_by_id_for_update(delivery_id)
 
         if delivery is None:
             raise NotFoundError("Delivery", str(delivery_id))
@@ -226,9 +212,7 @@ class DeliveryService:
 
             delivery.failed_reason = failed_reason
 
-        order = await self.order_repo.get_by_id_for_update(
-            delivery.order_id
-        )
+        order = await self.order_repo.get_by_id_for_update(delivery.order_id)
 
         if order is None:
             raise NotFoundError(
@@ -236,7 +220,7 @@ class DeliveryService:
                 str(delivery.order_id),
             )
 
-        now = datetime.now(timezone.utc)
+        now = datetime.now(UTC)
 
         if status == DeliveryStatus.PICKED_UP:
             delivery.shipped_at = now
@@ -264,11 +248,7 @@ class DeliveryService:
                 description=(
                     f"Delivery status changed from {old_status} "
                     f"to {status.value}"
-                    + (
-                        f". Reason: {failed_reason}"
-                        if failed_reason
-                        else ""
-                    )
+                    + (f". Reason: {failed_reason}" if failed_reason else "")
                 ),
             )
         )
@@ -336,9 +316,7 @@ class DeliveryService:
         self,
         delivery_id: UUID,
     ) -> DeliveryRead:
-        delivery = await self.delivery_repo.get_by_id(
-            delivery_id
-        )
+        delivery = await self.delivery_repo.get_by_id(delivery_id)
 
         if delivery is None:
             raise NotFoundError("Delivery", str(delivery_id))
@@ -350,9 +328,7 @@ class DeliveryService:
         delivery_id: UUID,
         user_id: UUID,
     ) -> list[DeliveryTrackingEventRead]:
-        delivery = await self.delivery_repo.get_by_id(
-            delivery_id
-        )
+        delivery = await self.delivery_repo.get_by_id(delivery_id)
 
         if delivery is None:
             raise NotFoundError(
@@ -360,9 +336,7 @@ class DeliveryService:
                 str(delivery_id),
             )
 
-        order = await self.order_repo.get_by_id(
-            delivery.order_id
-        )
+        order = await self.order_repo.get_by_id(delivery.order_id)
 
         if order is None:
             raise NotFoundError(
@@ -371,18 +345,11 @@ class DeliveryService:
             )
 
         if order.user_id != user_id:
-            raise ForbiddenError(
-                "You cannot access this delivery."
-            )
+            raise ForbiddenError("You cannot access this delivery.")
 
-        events = await self.delivery_repo.get_tracking_history(
-            delivery_id
-        )
+        events = await self.delivery_repo.get_tracking_history(delivery_id)
 
-        return [
-            DeliveryTrackingEventRead.model_validate(event)
-            for event in events
-        ]
+        return [DeliveryTrackingEventRead.model_validate(event) for event in events]
 
     async def get_deliveries(
         self,
@@ -403,9 +370,6 @@ class DeliveryService:
             )
 
         return DeliveryList(
-            items=[
-                DeliveryRead.model_validate(item)
-                for item in deliveries
-            ],
+            items=[DeliveryRead.model_validate(item) for item in deliveries],
             total=total,
         )

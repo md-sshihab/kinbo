@@ -2,10 +2,10 @@ from uuid import UUID
 
 from sqlalchemy import func, select
 from sqlalchemy.ext.asyncio import AsyncSession
+from sqlalchemy.orm import selectinload
 
 from app.modules.catalog.models import Product
 from app.modules.orders.models import Order, OrderItem, OrderStatus
-from sqlalchemy.orm import selectinload
 
 
 class RecommendationRepository:
@@ -26,9 +26,8 @@ class RecommendationRepository:
             return []
 
         stmt = (
-            select(Product).options(
-                selectinload(Product.images)
-            )
+            select(Product)
+            .options(selectinload(Product.images))
             .where(
                 Product.id != product_id,
                 Product.category_id == product.category_id,
@@ -54,9 +53,7 @@ class RecommendationRepository:
         purchased_together = (
             select(
                 OrderItem.product_id,
-                func.count(
-                    func.distinct(OrderItem.order_id)
-                ).label("purchase_count"),
+                func.count(func.distinct(OrderItem.order_id)).label("purchase_count"),
             )
             .join(Order, Order.id == OrderItem.order_id)
             .where(
@@ -78,11 +75,9 @@ class RecommendationRepository:
             .subquery()
         )
 
-
         stmt = (
-            select(Product).options(
-                selectinload(Product.images)
-            )
+            select(Product)
+            .options(selectinload(Product.images))
             .join(
                 purchased_together,
                 Product.id == purchased_together.c.product_id,
@@ -91,9 +86,7 @@ class RecommendationRepository:
                 Product.is_active.is_(True),
                 Product.stock > 0,
             )
-            .order_by(
-                purchased_together.c.purchase_count.desc()
-            )
+            .order_by(purchased_together.c.purchase_count.desc())
             .limit(limit)
         )
 
@@ -132,15 +125,14 @@ class RecommendationRepository:
                 Product.is_active.is_(True),
                 Product.stock > 0,
             )
-            .order_by(
-                popular_products.c.total_sold.desc()
-            )
+            .order_by(popular_products.c.total_sold.desc())
             .limit(limit)
         )
 
         result = await self.db_session.scalars(stmt)
 
         return list(result.all())
+
     async def get_personalized_products(
         self,
         user_id: UUID,
@@ -176,9 +168,8 @@ class RecommendationRepository:
         )
 
         stmt = (
-            select(Product).options(
-                selectinload(Product.images)
-            )
+            select(Product)
+            .options(selectinload(Product.images))
             .where(
                 Product.category_id.in_(purchased_categories),
                 Product.id.notin_(purchased_products),

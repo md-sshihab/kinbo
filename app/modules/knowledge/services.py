@@ -1,4 +1,3 @@
-
 import logging
 import uuid
 from collections.abc import Callable
@@ -25,12 +24,7 @@ logger = logging.getLogger("uvicorn.error")
 
 RRF_K = 60
 
-POLICIES_FILE = (
-    Path(__file__).resolve().parents[3]
-    / "scripts"
-    / "data"
-    / "policies.md"
-)
+POLICIES_FILE = Path(__file__).resolve().parents[3] / "scripts" / "data" / "policies.md"
 
 
 def log_top(
@@ -39,8 +33,7 @@ def log_top(
 ) -> None:
     for i, (chunk, score) in enumerate(results[:3], start=1):
         logger.info(
-            f"[search]   {label}  #{i}  "
-            f"score={float(score):.4f}  {chunk.title}"
+            f"[search]   {label}  #{i}  score={float(score):.4f}  {chunk.title}"
         )
 
 
@@ -66,9 +59,7 @@ def fuse(
     for ranked in ranked_lists:
         for rank, (chunk, _) in enumerate(ranked, start=1):
             chunks[chunk.id] = chunk
-            scores[chunk.id] = (
-                scores.get(chunk.id, 0.0) + 1 / (RRF_K + rank)
-            )
+            scores[chunk.id] = scores.get(chunk.id, 0.0) + 1 / (RRF_K + rank)
 
     best = sorted(scores, key=scores.get, reverse=True)
     return [(chunks[i], scores[i]) for i in best]
@@ -85,14 +76,8 @@ def policy_sections(text: str) -> list[tuple[str, str]]:
 
 
 def product_text(p: Product) -> str:
-    specs = ", ".join(
-        f"{k.replace('_', ' ')}: {v}"
-        for k, v in (p.specs or {}).items()
-    )
-    return (
-        f"{p.brand.name} {p.category.name}. "
-        f"{p.description} Specs: {specs}."
-    )
+    specs = ", ".join(f"{k.replace('_', ' ')}: {v}" for k, v in (p.specs or {}).items())
+    return f"{p.brand.name} {p.category.name}. {p.description} Specs: {specs}."
 
 
 class KnowledgeService:
@@ -113,10 +98,7 @@ class KnowledgeService:
     ) -> list[SearchHit]:
         src = source.value if source else None
 
-        logger.info(
-            f'[search] mode={mode.value} '
-            f'source={src or "all"} query="{query}"'
-        )
+        logger.info(f'[search] mode={mode.value} source={src or "all"} query="{query}"')
 
         if mode == SearchMode.KEYWORD:
             results = await self.repo.keyword_search(query, src, limit)
@@ -130,14 +112,10 @@ class KnowledgeService:
         else:
             vector = await self.embedder.embed_query(query)
 
-            keyword = await self.repo.keyword_search(
-                query, src, limit * 2
-            )
+            keyword = await self.repo.keyword_search(query, src, limit * 2)
             log_top("keyword", keyword)
 
-            semantic = await self.repo.semantic_search(
-                vector, src, limit * 2
-            )
+            semantic = await self.repo.semantic_search(vector, src, limit * 2)
             log_top("semantic", semantic)
 
             results = fuse(keyword, semantic)[:limit]
@@ -204,9 +182,7 @@ class KnowledgeService:
 
         changes = {
             field: value
-            for field, value in data.model_dump(
-                exclude_unset=True
-            ).items()
+            for field, value in data.model_dump(exclude_unset=True).items()
             if value is not None and value != getattr(chunk, field)
         }
 
@@ -253,9 +229,7 @@ class KnowledgeService:
                 )
             )
 
-        sections = policy_sections(
-            POLICIES_FILE.read_text(encoding="utf-8")
-        )
+        sections = policy_sections(POLICIES_FILE.read_text(encoding="utf-8"))
 
         for title, body in sections:
             await embed(Source.POLICY, title, body)

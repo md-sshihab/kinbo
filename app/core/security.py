@@ -1,4 +1,3 @@
-
 from datetime import UTC, datetime, timedelta
 from typing import Any
 
@@ -6,7 +5,6 @@ import jwt
 from pwdlib import PasswordHash
 
 from app.core.config import get_settings
-
 
 password_hash = PasswordHash.recommended()
 
@@ -40,9 +38,7 @@ def create_access_token(
         "sub": user_id,
         "ver": token_version,
         "iat": now,
-        "exp": now + timedelta(
-            minutes=settings.ACCESS_TOKEN_MINUTES
-        ),
+        "exp": now + timedelta(minutes=settings.ACCESS_TOKEN_MINUTES),
     }
 
     return jwt.encode(

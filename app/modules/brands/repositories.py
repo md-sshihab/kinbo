@@ -1,9 +1,10 @@
+from uuid import UUID
+
 from sqlalchemy import func, select
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.modules.brands.models import Brand
 from app.modules.catalog.models import Product
-from uuid import UUID
 
 
 class BrandRepository:
@@ -21,9 +22,7 @@ class BrandRepository:
         return await self.db_session.scalar(stmt)
 
     async def exists_by_name(self, name: str) -> bool:
-        stmt = select(Brand.id).where(
-            func.lower(Brand.name) == name.lower()
-        )
+        stmt = select(Brand.id).where(func.lower(Brand.name) == name.lower())
         return await self.db_session.scalar(stmt) is not None
 
     async def exists_by_slug(self, slug: str) -> bool:
@@ -40,9 +39,7 @@ class BrandRepository:
         return brand
 
     async def has_products(self, brand_id: UUID) -> bool:
-        stmt = select(Product.id).where(
-            Product.brand_id == brand_id
-        ).limit(1)
+        stmt = select(Product.id).where(Product.brand_id == brand_id).limit(1)
         return await self.db_session.scalar(stmt) is not None
 
     async def delete(self, brand: Brand) -> None:

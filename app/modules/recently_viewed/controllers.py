@@ -11,7 +11,6 @@ from app.modules.recently_viewed.schemas import (
 )
 from app.modules.users.dependencies import CurrentUserDep
 
-
 router = APIRouter(
     prefix="/recently-viewed",
     tags=["Recently Viewed Products"],

@@ -1,4 +1,3 @@
-
 import uuid
 
 from fastapi import APIRouter, Response, status
@@ -10,7 +9,6 @@ from app.modules.addresses.schemas import (
     AddressUpdate,
 )
 from app.modules.users.dependencies import CurrentUserDep
-
 
 router = APIRouter(
     prefix="/addresses",

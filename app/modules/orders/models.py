@@ -1,4 +1,3 @@
-
 import enum
 import uuid
 from decimal import Decimal
@@ -93,7 +92,6 @@ class Order(Base, TimeStampMixin):
         nullable=False,
     )
 
-
     shipping_amount: Mapped[Decimal] = mapped_column(
         Numeric(12, 2),
         default=Decimal("0.00"),
@@ -182,7 +180,6 @@ class OrderItem(Base, TimeStampMixin):
         String(255),
         nullable=True,
     )
-
 
     product_name: Mapped[str] = mapped_column(
         String(255),

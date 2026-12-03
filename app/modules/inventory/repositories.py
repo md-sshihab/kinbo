@@ -31,9 +31,7 @@ class InventoryRepository:
 
         total = await self.db_session.scalar(
             select(func.count()).select_from(
-                base.with_only_columns(
-                    InventoryTransaction.id
-                ).subquery()
+                base.with_only_columns(InventoryTransaction.id).subquery()
             )
         )
 
@@ -56,9 +54,7 @@ class InventoryRepository:
 
         total = await self.db_session.scalar(
             select(func.count()).select_from(
-                base.with_only_columns(
-                    InventoryTransaction.id
-                ).subquery()
+                base.with_only_columns(InventoryTransaction.id).subquery()
             )
         )
 

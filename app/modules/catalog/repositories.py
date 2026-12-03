@@ -1,16 +1,14 @@
-
 from uuid import UUID
 
 from sqlalchemy import Select, func, or_, select
 from sqlalchemy.ext.asyncio import AsyncSession
-
-from app.modules.catalog.models import Product
-from app.modules.catalog.schemas import ProductFilters, SortOption
-from app.modules.reviews.models import Review, ReviewStatus
-from app.modules.brands.models import Brand
-from app.modules.categories.models import Category
 from sqlalchemy.orm import selectinload
 
+from app.modules.brands.models import Brand
+from app.modules.catalog.models import Product
+from app.modules.catalog.schemas import ProductFilters, SortOption
+from app.modules.categories.models import Category
+from app.modules.reviews.models import Review, ReviewStatus
 
 SORTS = {
     SortOption.NEWEST: Product.created_at.desc(),
@@ -66,11 +64,7 @@ class ProductRepository:
         self,
         product_id: UUID,
     ) -> Product | None:
-        stmt = (
-            select(Product)
-            .where(Product.id == product_id)
-            .with_for_update()
-        )
+        stmt = select(Product).where(Product.id == product_id).with_for_update()
         return await self.db_session.scalar(stmt)
 
     async def get_by_id_for_update(
@@ -94,9 +88,7 @@ class ProductRepository:
         )
         return await self.db_session.scalar(stmt) is not None
 
-    def _filtered(
-        self, f: ProductFilters
-    ) -> Select[tuple[Product]]:
+    def _filtered(self, f: ProductFilters) -> Select[tuple[Product]]:
         stmt = select(Product).where(Product.is_active.is_(True))
 
         if f.q:
@@ -129,9 +121,7 @@ class ProductRepository:
 
         return stmt
 
-    async def search(
-        self, f: ProductFilters
-    ) -> tuple[list[Product], int]:
+    async def search(self, f: ProductFilters) -> tuple[list[Product], int]:
         base = self._filtered(f)
 
         total = await self.db_session.scalar(
@@ -145,9 +135,7 @@ class ProductRepository:
         )
 
         items = (
-            await self.db_session.scalars(
-                stmt.options(selectinload(Product.images))
-            )
+            await self.db_session.scalars(stmt.options(selectinload(Product.images)))
         ).all()
 
         return list(items), total or 0

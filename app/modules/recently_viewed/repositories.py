@@ -55,16 +55,10 @@ class RecentlyViewedRepository:
         stmt = (
             select(RecentlyViewedProduct)
             .options(
-                selectinload(
-                    RecentlyViewedProduct.product
-                ).selectinload(Product.images)
+                selectinload(RecentlyViewedProduct.product).selectinload(Product.images)
             )
-            .where(
-                RecentlyViewedProduct.user_id == user_id
-            )
-            .order_by(
-                RecentlyViewedProduct.viewed_at.desc()
-            )
+            .where(RecentlyViewedProduct.user_id == user_id)
+            .order_by(RecentlyViewedProduct.viewed_at.desc())
             .limit(limit)
         )
 

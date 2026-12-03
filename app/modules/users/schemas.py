@@ -1,4 +1,3 @@
-
 import uuid
 
 from pydantic import BaseModel, ConfigDict, EmailStr, Field
@@ -30,11 +29,13 @@ class Token(BaseModel):
     refresh_token: str
     token_type: str = "bearer"
 
+
 class RefreshTokenRequest(BaseModel):
     refresh_token: str = Field(
         min_length=20,
         max_length=256,
     )
+
 
 class LogoutResponse(BaseModel):
     message: str
@@ -51,8 +52,6 @@ class ResetPasswordRequest(BaseModel):
 
 class PasswordResetResponse(BaseModel):
     message: str
-
-
 
 
 class VerifyEmailRequest(BaseModel):
@@ -83,6 +82,7 @@ class UserUpdate(BaseModel):
         min_length=7,
         max_length=20,
     )
+
 
 class AccountDeactivationResponse(BaseModel):
     message: str

@@ -1,4 +1,3 @@
-
 import uuid
 
 from fastapi import (
@@ -18,7 +17,6 @@ from app.modules.media.schemas import (
 )
 from app.modules.users.dependencies import require_admin
 
-
 router = APIRouter(
     prefix="/products/{product_id}/images",
     tags=["Product Images"],
@@ -34,7 +32,7 @@ router = APIRouter(
 async def upload_product_image(
     product_id: uuid.UUID,
     service: ProductImageServiceDep,
-    file: UploadFile = File(...),
+    file: UploadFile = File(...),  # noqa: B008
     alt_text: str | None = Form(default=None),
     sort_order: int = Form(default=0),
     is_primary: bool = Form(default=False),
@@ -74,6 +72,7 @@ async def update_product_image(
 
     if not any(image.id == image_id for image in images):
         from app.core.exceptions.errors import NotFoundError
+
         raise NotFoundError("ProductImage", str(image_id))
 
     return await service.update(image_id, data)
@@ -93,6 +92,7 @@ async def set_primary_image(
 
     if not any(image.id == image_id for image in images):
         from app.core.exceptions.errors import NotFoundError
+
         raise NotFoundError("ProductImage", str(image_id))
 
     return await service.set_primary(image_id)
@@ -112,6 +112,7 @@ async def delete_product_image(
 
     if not any(image.id == image_id for image in images):
         from app.core.exceptions.errors import NotFoundError
+
         raise NotFoundError("ProductImage", str(image_id))
 
     await service.delete(image_id)

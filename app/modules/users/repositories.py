@@ -27,9 +27,7 @@ class UserRepository:
         return await self.db_session.get(User, user_id)
 
     async def get_by_email(self, email: str) -> User | None:
-        return await self.db_session.scalar(
-            select(User).where(User.email == email)
-        )
+        return await self.db_session.scalar(select(User).where(User.email == email))
 
     async def create_refresh_token(
         self,
@@ -76,7 +74,6 @@ class UserRepository:
             .values(revoked_at=revoked_at)
         )
 
-
     async def update_refresh_token_last_used(
         self,
         token_id: UUID,
@@ -101,7 +98,6 @@ class UserRepository:
             )
             .values(revoked_at=revoked_at)
         )
-
 
     async def revoke_user_refresh_tokens(
         self,
@@ -146,8 +142,9 @@ class UserRepository:
         token_hash: str,
     ) -> PasswordResetToken | None:
         return await self.db_session.scalar(
-            select(PasswordResetToken)
-            .where(PasswordResetToken.token_hash == token_hash)
+            select(PasswordResetToken).where(
+                PasswordResetToken.token_hash == token_hash
+            )
         )
 
     async def invalidate_reset_tokens(
@@ -163,7 +160,6 @@ class UserRepository:
             )
             .values(used_at=used_at)
         )
-
 
     async def create_verification_token(
         self,
@@ -239,26 +235,18 @@ class UserRepository:
 
         if is_active is not None:
             query = query.where(User.is_active == is_active)
-            count_query = count_query.where(
-                User.is_active == is_active
-            )
+            count_query = count_query.where(User.is_active == is_active)
 
         total = await self.db_session.scalar(count_query)
 
         result = await self.db_session.scalars(
-            query
-            .order_by(User.created_at.desc())
-            .offset(skip)
-            .limit(limit)
+            query.order_by(User.created_at.desc()).offset(skip).limit(limit)
         )
 
         return list(result.all()), total or 0
-
 
     async def get_user_details(
         self,
         user_id: UUID,
     ) -> User | None:
-        return await self.db_session.scalar(
-            select(User).where(User.id == user_id)
-        )
+        return await self.db_session.scalar(select(User).where(User.id == user_id))

@@ -2,7 +2,6 @@ from uuid import UUID
 
 from fastapi import APIRouter, Depends, Query, status
 
-from app.modules.users.dependencies import require_admin
 from app.modules.bundles.dependencies import ProductBundleServiceDep
 from app.modules.bundles.schemas import (
     ProductBundleCreate,
@@ -10,7 +9,7 @@ from app.modules.bundles.schemas import (
     ProductBundleRead,
     ProductBundleUpdate,
 )
-
+from app.modules.users.dependencies import require_admin
 
 router = APIRouter(
     prefix="/bundles",
@@ -47,6 +46,7 @@ async def get_bundles(
         page_size=page_size,
         active_only=True,
     )
+
 
 @router.get(
     "/{bundle_id}",

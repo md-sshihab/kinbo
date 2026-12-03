@@ -1,5 +1,5 @@
-
 import uuid
+
 from app.core.exceptions.errors import ConflictError, NotFoundError
 from app.modules.catalog.repositories import ProductRepository
 from app.modules.variants.models import ProductVariant
@@ -55,10 +55,7 @@ class ProductVariantService:
             raise NotFoundError("Product", str(product_id))
 
         variants = await self.repo.get_by_product(product_id)
-        return [
-            ProductVariantRead.model_validate(variant)
-            for variant in variants
-        ]
+        return [ProductVariantRead.model_validate(variant) for variant in variants]
 
     async def get_by_id(
         self,

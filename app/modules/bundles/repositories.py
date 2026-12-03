@@ -25,14 +25,10 @@ class ProductBundleRepository:
     ) -> ProductBundle | None:
         stmt = (
             select(ProductBundle)
-            .options(
-                selectinload(ProductBundle.items)
-                .selectinload(BundleItem.product)
-            )
+            .options(selectinload(ProductBundle.items).selectinload(BundleItem.product))
             .where(ProductBundle.id == bundle_id)
         )
         return await self.db_session.scalar(stmt)
-
 
     async def get_by_id_for_update(
         self,
@@ -41,10 +37,7 @@ class ProductBundleRepository:
         stmt = (
             select(ProductBundle)
             .where(ProductBundle.id == bundle_id)
-            .options(
-                selectinload(ProductBundle.items)
-                .selectinload(BundleItem.product)
-            )
+            .options(selectinload(ProductBundle.items).selectinload(BundleItem.product))
             .with_for_update()
             .execution_options(populate_existing=True)
         )
@@ -69,8 +62,7 @@ class ProductBundleRepository:
 
         stmt = (
             base.options(
-                selectinload(ProductBundle.items)
-                .selectinload(BundleItem.product)
+                selectinload(ProductBundle.items).selectinload(BundleItem.product)
             )
             .order_by(ProductBundle.created_at.desc())
             .offset((page - 1) * page_size)
@@ -80,7 +72,6 @@ class ProductBundleRepository:
         items = (await self.db_session.scalars(stmt)).all()
 
         return list(items), total or 0
-
 
     async def save(self, bundle: ProductBundle) -> ProductBundle:
         await self.db_session.flush()

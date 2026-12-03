@@ -1,16 +1,15 @@
-
+from datetime import UTC, date, datetime, time
 from decimal import Decimal
 
-from sqlalchemy import func, select, Date
+from sqlalchemy import Date, func, select
 from sqlalchemy.ext.asyncio import AsyncSession
-from datetime import date, datetime, time, timezone
 
 from app.modules.analytics.schemas import AnalyticsOverview
 from app.modules.catalog.models import Product
 from app.modules.orders.models import Order, OrderItem, OrderStatus
 from app.modules.payments.models import Payment, PaymentStatus
 from app.modules.refunds.models import Refund, RefundStatus
-from app.modules.users.models import User, Role
+from app.modules.users.models import Role, User
 
 
 class AnalyticsRepository:
@@ -18,63 +17,76 @@ class AnalyticsRepository:
         self.session = session
 
     async def get_user_activity_stats(self) -> dict[str, int]:
-        active_users = await self.session.scalar(
-            select(func.count(User.id)).where(
-                User.is_active.is_(True)
+        result = await self.session.execute(
+            select(
+                func.count(User.id)
+                .filter(User.is_active.is_(True))
+                .label("active_users"),
+                func.count(User.id)
+                .filter(User.is_active.is_(False))
+                .label("inactive_users"),
             )
         )
 
-        inactive_users = await self.session.scalar(
-            select(func.count(User.id)).where(
-                User.is_active.is_(False)
-            )
-        )
+        row = result.one()
 
         return {
-            "active_users": active_users or 0,
-            "inactive_users": inactive_users or 0,
+            "active_users": row.active_users,
+            "inactive_users": row.inactive_users,
         }
 
     async def get_overview(self) -> AnalyticsOverview:
-        total_orders = await self.session.scalar(
-            select(func.count(Order.id))
+        total_orders = select(func.count(Order.id)).scalar_subquery()
+
+        total_revenue = (
+            select(func.coalesce(func.sum(Payment.amount), 0))
+            .where(
+                Payment.status.in_(
+                    [
+                        PaymentStatus.PAID,
+                        PaymentStatus.REFUNDED,
+                    ]
+                )
+            )
+            .scalar_subquery()
         )
 
-        total_revenue = await self.session.scalar(
-            select(func.coalesce(func.sum(Payment.amount), 0)).where(
-                Payment.status.in_([
-                    PaymentStatus.PAID,
-                    PaymentStatus.REFUNDED,
-                ])
+        total_refunds = (
+            select(func.coalesce(func.sum(Refund.amount), 0))
+            .where(Refund.status == RefundStatus.COMPLETED)
+            .scalar_subquery()
+        )
+
+        total_customers = (
+            select(func.count(User.id))
+            .where(User.role == Role.CUSTOMER)
+            .scalar_subquery()
+        )
+
+        total_products = select(func.count(Product.id)).scalar_subquery()
+
+        result = await self.session.execute(
+            select(
+                total_orders.label("total_orders"),
+                total_revenue.label("total_revenue"),
+                total_refunds.label("total_refunds"),
+                total_customers.label("total_customers"),
+                total_products.label("total_products"),
             )
         )
 
-        total_refunds = await self.session.scalar(
-            select(func.coalesce(func.sum(Refund.amount), 0)).where(
-                Refund.status == RefundStatus.COMPLETED
-            )
-        )
+        row = result.one()
 
-        total_customers = await self.session.scalar(
-            select(func.count(User.id)).where(
-                User.role == Role.CUSTOMER
-            )
-        )
-
-        total_products = await self.session.scalar(
-            select(func.count(Product.id))
-        )
-
-        revenue = Decimal(str(total_revenue or 0))
-        refunds = Decimal(str(total_refunds or 0))
+        revenue = Decimal(str(row.total_revenue or 0))
+        refunds = Decimal(str(row.total_refunds or 0))
 
         return AnalyticsOverview(
-            total_orders=total_orders or 0,
+            total_orders=row.total_orders or 0,
             total_revenue=revenue,
             total_refunds=refunds,
             net_revenue=revenue - refunds,
-            total_customers=total_customers or 0,
-            total_products=total_products or 0,
+            total_customers=row.total_customers or 0,
+            total_products=row.total_products or 0,
         )
 
     async def get_order_status_report(self) -> list[dict]:
@@ -104,9 +116,9 @@ class AnalyticsRepository:
                 OrderItem.product_id,
                 OrderItem.product_name,
                 func.sum(OrderItem.quantity).label("total_quantity"),
-                func.sum(
-                    OrderItem.quantity * OrderItem.unit_price
-                ).label("total_revenue"),
+                func.sum(OrderItem.quantity * OrderItem.unit_price).label(
+                    "total_revenue"
+                ),
             )
             .join(Order, Order.id == OrderItem.order_id)
             .where(Order.status != OrderStatus.CANCELLED)
@@ -164,10 +176,12 @@ class AnalyticsRepository:
                 func.sum(Payment.amount).label("total_amount"),
             )
             .where(
-                Payment.status.in_([
-                    PaymentStatus.PAID,
-                    PaymentStatus.REFUNDED,
-                ])
+                Payment.status.in_(
+                    [
+                        PaymentStatus.PAID,
+                        PaymentStatus.REFUNDED,
+                    ]
+                )
             )
             .group_by(Payment.method)
             .order_by(Payment.method)
@@ -208,7 +222,6 @@ class AnalyticsRepository:
             for row in result
         ]
 
-
     async def get_sales_report(
         self,
         start_date: date,
@@ -224,13 +237,13 @@ class AnalyticsRepository:
         start_datetime = datetime.combine(
             start_date,
             time.min,
-            tzinfo=timezone.utc,
+            tzinfo=UTC,
         )
 
         end_datetime = datetime.combine(
             end_date,
             time.min,
-            tzinfo=timezone.utc,
+            tzinfo=UTC,
         )
 
         from datetime import timedelta
@@ -277,10 +290,12 @@ class AnalyticsRepository:
             .where(
                 Payment.created_at >= start_datetime,
                 Payment.created_at < end_datetime,
-                Payment.status.in_([
-                    PaymentStatus.PAID,
-                    PaymentStatus.REFUNDED,
-                ]),
+                Payment.status.in_(
+                    [
+                        PaymentStatus.PAID,
+                        PaymentStatus.REFUNDED,
+                    ]
+                ),
             )
             .group_by(payment_period)
         )
@@ -295,9 +310,7 @@ class AnalyticsRepository:
                     "total_refunds": Decimal("0.00"),
                 },
             )
-            report_data[row.period]["total_revenue"] = (
-                row.revenue or Decimal("0.00")
-            )
+            report_data[row.period]["total_revenue"] = row.revenue or Decimal("0.00")
 
         refund_period = func.date_trunc(
             granularity,
@@ -327,16 +340,12 @@ class AnalyticsRepository:
                     "total_refunds": Decimal("0.00"),
                 },
             )
-            report_data[row.period]["total_refunds"] = (
-                row.refunds or Decimal("0.00")
-            )
+            report_data[row.period]["total_refunds"] = row.refunds or Decimal("0.00")
 
         items = []
 
         for item in sorted(report_data.values(), key=lambda x: x["date"]):
-            item["net_revenue"] = (
-                item["total_revenue"] - item["total_refunds"]
-            )
+            item["net_revenue"] = item["total_revenue"] - item["total_refunds"]
             items.append(item)
 
         total_revenue = sum(

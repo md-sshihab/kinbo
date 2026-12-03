@@ -1,4 +1,3 @@
-
 import enum
 import uuid
 from datetime import datetime
@@ -48,8 +47,6 @@ class Delivery(Base, TimeStampMixin):
         primary_key=True,
         default=uuid.uuid4,
     )
-
-
 
     order_id: Mapped[uuid.UUID] = mapped_column(
         ForeignKey("orders.id", ondelete="RESTRICT"),
@@ -112,6 +109,7 @@ class Delivery(Base, TimeStampMixin):
         "Order",
         lazy="selectin",
     )
+
 
 class DeliveryTrackingEvent(Base, TimeStampMixin):
     __tablename__ = "delivery_tracking_events"

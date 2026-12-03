@@ -1,5 +1,4 @@
-
-from datetime import datetime, timezone
+from datetime import UTC, datetime
 from uuid import UUID
 
 from app.core.exceptions.errors import NotFoundError
@@ -40,19 +39,14 @@ class NotificationService:
         page: int = 1,
         page_size: int = 10,
     ) -> NotificationList:
-        notifications, total, unread_count = (
-            await self.notification_repo.get_by_user(
-                user_id,
-                page,
-                page_size,
-            )
+        notifications, total, unread_count = await self.notification_repo.get_by_user(
+            user_id,
+            page,
+            page_size,
         )
 
         return NotificationList(
-            items=[
-                NotificationRead.model_validate(item)
-                for item in notifications
-            ],
+            items=[NotificationRead.model_validate(item) for item in notifications],
             total=total,
             unread_count=unread_count,
         )
@@ -74,7 +68,7 @@ class NotificationService:
 
         if not notification.is_read:
             notification.is_read = True
-            notification.read_at = datetime.now(timezone.utc)
+            notification.read_at = datetime.now(UTC)
 
             await self.notification_repo.mark_read(notification)
 

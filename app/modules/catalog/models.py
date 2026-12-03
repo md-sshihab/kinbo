@@ -1,7 +1,6 @@
-
 import uuid
 from decimal import Decimal
-from typing import Any
+from typing import TYPE_CHECKING, Any
 
 from sqlalchemy import (
     Boolean,
@@ -18,6 +17,10 @@ from sqlalchemy.orm import Mapped, mapped_column, relationship
 from app.db.base import Base, TimeStampMixin
 from app.modules.brands.models import Brand
 from app.modules.categories.models import Category
+
+if TYPE_CHECKING:
+    from app.modules.media.models import ProductImage
+    from app.modules.variants.models import ProductVariant
 
 
 class Product(Base, TimeStampMixin):

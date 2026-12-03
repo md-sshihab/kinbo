@@ -1,6 +1,7 @@
-
 import uuid
+
 from fastapi import APIRouter, Depends, Response, status
+
 from app.modules.users.dependencies import require_admin
 from app.modules.variants.dependencies import ProductVariantServiceDep
 from app.modules.variants.schemas import (
@@ -53,6 +54,7 @@ async def get_variant(
 
     if variant.product_id != product_id:
         from app.core.exceptions import NotFoundError
+
         raise NotFoundError("ProductVariant", str(variant_id))
 
     return variant
@@ -73,6 +75,7 @@ async def update_variant(
 
     if variant.product_id != product_id:
         from app.core.exceptions import NotFoundError
+
         raise NotFoundError("ProductVariant", str(variant_id))
 
     return await service.update(variant_id, data)
@@ -81,7 +84,7 @@ async def update_variant(
 @router.delete(
     "/{variant_id}",
     status_code=status.HTTP_204_NO_CONTENT,
-    dependencies=[Depends(require_admin)]
+    dependencies=[Depends(require_admin)],
 )
 async def delete_variant(
     product_id: uuid.UUID,
@@ -92,6 +95,7 @@ async def delete_variant(
 
     if variant.product_id != product_id:
         from app.core.exceptions import NotFoundError
+
         raise NotFoundError("ProductVariant", str(variant_id))
 
     await service.delete(variant_id)

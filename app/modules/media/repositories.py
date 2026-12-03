@@ -1,4 +1,3 @@
-
 import uuid
 
 from sqlalchemy import select
@@ -24,9 +23,7 @@ class ProductImageRepository:
         self,
         image_id: uuid.UUID,
     ) -> ProductImage | None:
-        stmt = select(ProductImage).where(
-            ProductImage.id == image_id
-        )
+        stmt = select(ProductImage).where(ProductImage.id == image_id)
         return await self.db_session.scalar(stmt)
 
     async def get_by_product(

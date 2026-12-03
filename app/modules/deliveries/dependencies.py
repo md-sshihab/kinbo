@@ -1,10 +1,9 @@
-
 from app.db.session import SessionDep
+from app.modules.audit_logs.repositories import AuditLogRepository
 from app.modules.deliveries.repositories import DeliveryRepository
 from app.modules.deliveries.services import DeliveryService
-from app.modules.orders.repositories import OrderRepository
 from app.modules.notifications.repositories import NotificationRepository
-from app.modules.audit_logs.repositories import AuditLogRepository
+from app.modules.orders.repositories import OrderRepository
 
 
 def get_delivery_service(session: SessionDep) -> DeliveryService:

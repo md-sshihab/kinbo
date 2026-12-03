@@ -1,4 +1,4 @@
-
+from datetime import UTC
 from uuid import UUID
 
 from sqlalchemy import func, select
@@ -24,9 +24,7 @@ class NotificationRepository:
         self,
         notification_id: UUID,
     ) -> Notification | None:
-        stmt = select(Notification).where(
-            Notification.id == notification_id
-        )
+        stmt = select(Notification).where(Notification.id == notification_id)
         return await self.db_session.scalar(stmt)
 
     async def get_by_id_for_update(
@@ -47,9 +45,7 @@ class NotificationRepository:
         page: int = 1,
         page_size: int = 10,
     ) -> tuple[list[Notification], int, int]:
-        base = select(Notification).where(
-            Notification.user_id == user_id
-        )
+        base = select(Notification).where(Notification.user_id == user_id)
 
         total = await self.db_session.scalar(
             select(func.count()).select_from(
@@ -65,8 +61,7 @@ class NotificationRepository:
         )
 
         stmt = (
-            base
-            .order_by(Notification.created_at.desc())
+            base.order_by(Notification.created_at.desc())
             .offset((page - 1) * page_size)
             .limit(page_size)
         )
@@ -103,9 +98,9 @@ class NotificationRepository:
         result = await self.db_session.scalars(stmt)
         notifications = list(result.all())
 
-        from datetime import datetime, timezone
+        from datetime import datetime
 
-        now = datetime.now(timezone.utc)
+        now = datetime.now(UTC)
 
         for notification in notifications:
             notification.is_read = True

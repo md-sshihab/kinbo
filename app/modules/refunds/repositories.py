@@ -52,36 +52,27 @@ class RefundRepository:
         self,
         payment_id: UUID,
     ) -> Decimal:
-        stmt = (
-            select(func.coalesce(func.sum(Refund.amount), 0))
-            .where(
-                Refund.payment_id == payment_id,
-                Refund.status.in_(
-                    [
-                        RefundStatus.PENDING,
-                        RefundStatus.PROCESSING,
-                        RefundStatus.COMPLETED,
-                    ]
-                ),
-            )
+        stmt = select(func.coalesce(func.sum(Refund.amount), 0)).where(
+            Refund.payment_id == payment_id,
+            Refund.status.in_(
+                [
+                    RefundStatus.PENDING,
+                    RefundStatus.PROCESSING,
+                    RefundStatus.COMPLETED,
+                ]
+            ),
         )
         return await self.db_session.scalar(stmt)
-
 
     async def get_total_completed(
         self,
         payment_id: UUID,
     ) -> Decimal:
-        stmt = (
-            select(func.coalesce(func.sum(Refund.amount), 0))
-            .where(
-                Refund.payment_id == payment_id,
-                Refund.status == RefundStatus.COMPLETED,
-            )
+        stmt = select(func.coalesce(func.sum(Refund.amount), 0)).where(
+            Refund.payment_id == payment_id,
+            Refund.status == RefundStatus.COMPLETED,
         )
         return await self.db_session.scalar(stmt)
-
-
 
     async def get_all(
         self,

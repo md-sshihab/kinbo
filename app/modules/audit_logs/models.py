@@ -1,8 +1,7 @@
-
 import uuid
 from typing import Any
 
-from sqlalchemy import ForeignKey, Index, JSON, String, Text
+from sqlalchemy import JSON, ForeignKey, Index, String, Text
 from sqlalchemy.dialects.postgresql import UUID
 from sqlalchemy.orm import Mapped, mapped_column, relationship
 

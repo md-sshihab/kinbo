@@ -1,26 +1,28 @@
-
-import uuid
 import hashlib
 import secrets
+import uuid
 from datetime import UTC, datetime, timedelta
 
+from app.core.config import get_settings
+from app.core.email import EmailService
 from app.core.exceptions.errors import (
     ConflictError,
     NotFoundError,
     UnauthorizedError,
 )
-from app.core.config import get_settings
-from app.core.email import EmailService
 from app.core.security import (
     create_access_token,
     decode_access_token,
     hash_password,
     verify_password,
 )
-from app.modules.users.models import RefreshToken, Role, User
+from app.modules.users.models import User
 from app.modules.users.repositories import UserRepository
 from app.modules.users.schemas import (
     AccountDeactivationResponse,
+    AdminUserListParams,
+    AdminUserListResponse,
+    AdminUserUpdate,
     ChangePasswordRequest,
     EmailVerificationResponse,
     ForgotPasswordRequest,
@@ -33,9 +35,6 @@ from app.modules.users.schemas import (
     UserRead,
     UserUpdate,
     VerifyEmailRequest,
-    AdminUserListParams,
-    AdminUserListResponse,
-    AdminUserUpdate,
 )
 
 
@@ -47,9 +46,7 @@ class UserService:
         return secrets.token_urlsafe(64)
 
     def _hash_refresh_token(self, token: str) -> str:
-        return hashlib.sha256(
-            token.encode("utf-8")
-        ).hexdigest()
+        return hashlib.sha256(token.encode("utf-8")).hexdigest()
 
     async def _issue_refresh_token(
         self,
@@ -65,9 +62,7 @@ class UserService:
             user_id=user_id,
             token_hash=self._hash_refresh_token(raw_token),
             family_id=family_id or uuid.uuid4(),
-            expires_at=datetime.now(UTC) + timedelta(
-                days=settings.REFRESH_TOKEN_DAYS
-            ),
+            expires_at=datetime.now(UTC) + timedelta(days=settings.REFRESH_TOKEN_DAYS),
             device_info=device_info,
         )
 
@@ -98,13 +93,9 @@ class UserService:
 
         if settings.SMTP_ENABLED:
             raw_token = secrets.token_urlsafe(32)
-            token_hash = hashlib.sha256(
-                raw_token.encode()
-            ).hexdigest()
+            token_hash = hashlib.sha256(raw_token.encode()).hexdigest()
 
-            expires_at = datetime.now(UTC) + timedelta(
-                hours=24
-            )
+            expires_at = datetime.now(UTC) + timedelta(hours=24)
 
             await self.repo.create_verification_token(
                 user_id=created_user.id,
@@ -133,41 +124,35 @@ class UserService:
                 )
             except Exception:
                 import logging
-                logging.getLogger(__name__).exception(
-                    "Email verification email failed"
-                )
+
+                logging.getLogger(__name__).exception("Email verification email failed")
 
         return UserRead.model_validate(created_user)
 
     async def login(self, email: str, password: str) -> Token:
-        user = await self.repo.get_by_email(
-            email=email.lower()
-        )
+        user = await self.repo.get_by_email(email=email.lower())
 
         if user is None or not verify_password(
             password,
             user.password,
         ):
-            raise UnauthorizedError(
-                "Invalid email or password"
-            )
+            raise UnauthorizedError("Invalid email or password")
 
         if not user.is_active:
-            raise UnauthorizedError(
-                "User account is inactive"
-            )
+            raise UnauthorizedError("User account is inactive")
 
         if not user.is_email_verified:
-            raise UnauthorizedError(
-                "Please verify your email before logging in"
-            )
+            raise UnauthorizedError("Please verify your email before logging in")
 
         refresh_token = await self._issue_refresh_token(
             user_id=user.id,
         )
 
         return Token(
-            access_token=create_access_token(str(user.id),user.token_version,),
+            access_token=create_access_token(
+                str(user.id),
+                user.token_version,
+            ),
             refresh_token=refresh_token,
             token_type="bearer",
         )
@@ -178,14 +163,10 @@ class UserService:
     ) -> Token:
         token_hash = self._hash_refresh_token(raw_token)
 
-        stored_token = await self.repo.get_refresh_token(
-            token_hash
-        )
+        stored_token = await self.repo.get_refresh_token(token_hash)
 
         if stored_token is None:
-            raise UnauthorizedError(
-                "Invalid refresh token"
-            )
+            raise UnauthorizedError("Invalid refresh token")
 
         now = datetime.now(UTC)
 
@@ -197,18 +178,12 @@ class UserService:
             )
             await self.repo.db_session.commit()
 
-            raise UnauthorizedError(
-                "Refresh token reuse detected. Please login again."
-            )
+            raise UnauthorizedError("Refresh token reuse detected. Please login again.")
 
         # Check token expiration.
         if stored_token.expires_at <= now:
-            raise UnauthorizedError(
-                "Refresh token expired. Please login again."
-            )
-        user = await self.repo.get_by_id(
-            stored_token.user_id
-        )
+            raise UnauthorizedError("Refresh token expired. Please login again.")
+        user = await self.repo.get_by_id(stored_token.user_id)
 
         if user is None or not user.is_active:
             await self.repo.revoke_token_family(
@@ -217,9 +192,7 @@ class UserService:
             )
             await self.repo.db_session.commit()
 
-            raise UnauthorizedError(
-                "User account is inactive"
-            )
+            raise UnauthorizedError("User account is inactive")
 
         await self.repo.update_refresh_token_last_used(
             token_id=stored_token.id,
@@ -240,11 +213,13 @@ class UserService:
         )
 
         return Token(
-            access_token=create_access_token(str(user.id),user.token_version,),
+            access_token=create_access_token(
+                str(user.id),
+                user.token_version,
+            ),
             refresh_token=new_refresh_token,
             token_type="bearer",
         )
-
 
     async def logout(
         self,
@@ -252,9 +227,7 @@ class UserService:
     ) -> LogoutResponse:
         token_hash = self._hash_refresh_token(raw_token)
 
-        stored_token = await self.repo.get_refresh_token(
-            token_hash
-        )
+        stored_token = await self.repo.get_refresh_token(token_hash)
 
         if stored_token is not None and stored_token.revoked_at is None:
             await self.repo.revoke_refresh_token(
@@ -262,45 +235,31 @@ class UserService:
                 datetime.now(UTC),
             )
 
-        return LogoutResponse(
-            message="Logged out successfully."
-        )
+        return LogoutResponse(message="Logged out successfully.")
 
     async def get_user_by_token(self, token: str) -> User:
         payload = decode_access_token(token)
 
         if payload is None:
-            raise UnauthorizedError(
-                "Invalid or expired access token"
-            )
+            raise UnauthorizedError("Invalid or expired access token")
 
         user_id = payload.get("sub")
 
         if not user_id:
-            raise UnauthorizedError(
-                "Invalid access token payload"
-            )
+            raise UnauthorizedError("Invalid access token payload")
 
         try:
             parsed_user_id = uuid.UUID(user_id)
         except (ValueError, TypeError, AttributeError):
-            raise UnauthorizedError(
-                "Invalid access token payload"
-            )
+            raise UnauthorizedError("Invalid access token payload")
 
-        user = await self.repo.get_by_id(
-            user_id=parsed_user_id
-        )
+        user = await self.repo.get_by_id(user_id=parsed_user_id)
 
         if user is None:
-            raise UnauthorizedError(
-                "User not found"
-            )
+            raise UnauthorizedError("User not found")
 
         if not user.is_active:
-            raise UnauthorizedError(
-                "User account is inactive"
-            )
+            raise UnauthorizedError("User account is inactive")
 
         token_version = payload.get("ver")
 
@@ -315,19 +274,13 @@ class UserService:
 
         return user
 
-
-
     async def verify_email(
         self,
         data: VerifyEmailRequest,
     ) -> EmailVerificationResponse:
-        token_hash = hashlib.sha256(
-            data.token.encode()
-        ).hexdigest()
+        token_hash = hashlib.sha256(data.token.encode()).hexdigest()
 
-        verification_token = (
-            await self.repo.get_verification_token(token_hash)
-        )
+        verification_token = await self.repo.get_verification_token(token_hash)
 
         now = datetime.now(UTC)
 
@@ -336,18 +289,12 @@ class UserService:
             or verification_token.verified_at is not None
             or verification_token.expires_at <= now
         ):
-            raise UnauthorizedError(
-                "Invalid or expired email verification token"
-            )
+            raise UnauthorizedError("Invalid or expired email verification token")
 
-        user = await self.repo.get_by_id(
-            verification_token.user_id
-        )
+        user = await self.repo.get_by_id(verification_token.user_id)
 
         if user is None or not user.is_active:
-            raise UnauthorizedError(
-                "Invalid email verification token"
-            )
+            raise UnauthorizedError("Invalid email verification token")
 
         user.is_email_verified = True
 
@@ -358,9 +305,7 @@ class UserService:
 
         await self.repo.db_session.flush()
 
-        return EmailVerificationResponse(
-            message="Email verified successfully."
-        )
+        return EmailVerificationResponse(message="Email verified successfully.")
 
     async def resend_verification(
         self,
@@ -376,21 +321,13 @@ class UserService:
         if not settings.SMTP_ENABLED:
             return EmailVerificationResponse(message=message)
 
-        user = await self.repo.get_by_email(
-            data.email.lower()
-        )
+        user = await self.repo.get_by_email(data.email.lower())
 
-        if (
-            user is None
-            or not user.is_active
-            or user.is_email_verified
-        ):
+        if user is None or not user.is_active or user.is_email_verified:
             return EmailVerificationResponse(message=message)
 
         raw_token = secrets.token_urlsafe(32)
-        token_hash = hashlib.sha256(
-            raw_token.encode()
-        ).hexdigest()
+        token_hash = hashlib.sha256(raw_token.encode()).hexdigest()
 
         expires_at = datetime.now(UTC) + timedelta(hours=24)
 
@@ -420,9 +357,8 @@ class UserService:
             )
         except Exception:
             import logging
-            logging.getLogger(__name__).exception(
-                "Resend verification email failed"
-            )
+
+            logging.getLogger(__name__).exception("Resend verification email failed")
 
         return EmailVerificationResponse(message=message)
 
@@ -454,12 +390,9 @@ class UserService:
         user: User,
     ) -> AccountDeactivationResponse:
         if not user.is_active:
-            raise UnauthorizedError(
-                "User account is already inactive"
-            )
+            raise UnauthorizedError("User account is already inactive")
 
         user.is_active = False
-
 
         user.token_version += 1
 
@@ -470,9 +403,7 @@ class UserService:
 
         await self.repo.db_session.flush()
 
-        return AccountDeactivationResponse(
-            message="Account deactivated successfully."
-        )
+        return AccountDeactivationResponse(message="Account deactivated successfully.")
 
     async def forgot_password(
         self,
@@ -488,21 +419,15 @@ class UserService:
         if not settings.SMTP_ENABLED:
             return PasswordResetResponse(message=message)
 
-        user = await self.repo.get_by_email(
-            data.email.lower()
-        )
+        user = await self.repo.get_by_email(data.email.lower())
 
         if user is None or not user.is_active:
             return PasswordResetResponse(message=message)
 
         raw_token = secrets.token_urlsafe(32)
-        token_hash = hashlib.sha256(
-            raw_token.encode()
-        ).hexdigest()
+        token_hash = hashlib.sha256(raw_token.encode()).hexdigest()
 
-        expires_at = datetime.now(UTC) + timedelta(
-            minutes=15
-        )
+        expires_at = datetime.now(UTC) + timedelta(minutes=15)
 
         await self.repo.create_reset_token(
             user_id=user.id,
@@ -532,12 +457,10 @@ class UserService:
             )
         except Exception:
             import logging
-            logging.getLogger(__name__).exception(
-                "Password reset email failed"
-            )
+
+            logging.getLogger(__name__).exception("Password reset email failed")
 
         return PasswordResetResponse(message=message)
-
 
     async def change_password(
         self,
@@ -548,9 +471,7 @@ class UserService:
             data.current_password,
             user.password,
         ):
-            raise UnauthorizedError(
-                "Current password is incorrect"
-            )
+            raise UnauthorizedError("Current password is incorrect")
 
         if data.current_password == data.new_password:
             raise ConflictError(
@@ -574,21 +495,15 @@ class UserService:
 
         await self.repo.db_session.flush()
 
-        return PasswordResetResponse(
-            message="Password changed successfully."
-        )
+        return PasswordResetResponse(message="Password changed successfully.")
 
     async def reset_password(
         self,
         data: ResetPasswordRequest,
     ) -> PasswordResetResponse:
-        token_hash = hashlib.sha256(
-            data.token.encode()
-        ).hexdigest()
+        token_hash = hashlib.sha256(data.token.encode()).hexdigest()
 
-        reset_token = await self.repo.get_reset_token(
-            token_hash
-        )
+        reset_token = await self.repo.get_reset_token(token_hash)
 
         now = datetime.now(UTC)
 
@@ -597,18 +512,12 @@ class UserService:
             or reset_token.used_at is not None
             or reset_token.expires_at <= now
         ):
-            raise UnauthorizedError(
-                "Invalid or expired password reset token"
-            )
+            raise UnauthorizedError("Invalid or expired password reset token")
 
-        user = await self.repo.get_by_id(
-            reset_token.user_id
-        )
+        user = await self.repo.get_by_id(reset_token.user_id)
 
         if user is None or not user.is_active:
-            raise UnauthorizedError(
-                "Invalid password reset request"
-            )
+            raise UnauthorizedError("Invalid password reset request")
 
         user.password = hash_password(data.new_password)
         user.token_version += 1
@@ -624,9 +533,7 @@ class UserService:
             used_at=now,
         )
 
-        return PasswordResetResponse(
-            message="Password has been reset successfully."
-        )
+        return PasswordResetResponse(message="Password has been reset successfully.")
 
     async def admin_get_users(
         self,
@@ -642,16 +549,10 @@ class UserService:
             limit=params.page_size,
         )
 
-        total_pages = (
-            (total + params.page_size - 1)
-            // params.page_size
-        )
+        total_pages = (total + params.page_size - 1) // params.page_size
 
         return AdminUserListResponse(
-            items=[
-                UserRead.model_validate(user)
-                for user in users
-            ],
+            items=[UserRead.model_validate(user) for user in users],
             total=total,
             page=params.page,
             page_size=params.page_size,

@@ -1,7 +1,6 @@
-
 from typing import Annotated
-from uuid import UUID
 from urllib.parse import parse_qs
+from uuid import UUID
 
 from fastapi import (
     APIRouter,
@@ -21,7 +20,6 @@ from app.modules.payments.schemas import (
 )
 from app.modules.users.dependencies import CurrentUserDep, require_admin
 
-
 router = APIRouter(
     prefix="/payments",
     tags=["Payments"],
@@ -36,10 +34,7 @@ async def get_callback_val_id(request: Request) -> str:
         keep_blank_values=True,
     )
 
-    val_id = (
-        request.query_params.get("val_id")
-        or form_data.get("val_id", [None])[0]
-    )
+    val_id = request.query_params.get("val_id") or form_data.get("val_id", [None])[0]
 
     if not val_id:
         raise HTTPException(
@@ -105,9 +100,9 @@ async def sslcommerz_ipn(
     body = await request.body()
 
     parsed_payload = parse_qs(
-    body.decode("utf-8"),
-    keep_blank_values=True,
-)
+        body.decode("utf-8"),
+        keep_blank_values=True,
+    )
 
     if any(len(values) != 1 for values in parsed_payload.values()):
         raise HTTPException(
@@ -115,10 +110,7 @@ async def sslcommerz_ipn(
             detail="Duplicate IPN parameters are not allowed",
         )
 
-    payload = {
-        key: values[0]
-        for key, values in parsed_payload.items()
-    }
+    payload = {key: values[0] for key, values in parsed_payload.items()}
 
     gateway_status = payload.get("status")
 
@@ -174,9 +166,7 @@ async def sslcommerz_fail() -> dict:
     status_code=status.HTTP_200_OK,
 )
 async def sslcommerz_cancel() -> dict:
-    return {
-        "message": "Payment cancelled. Payment status will remain pending."
-    }
+    return {"message": "Payment cancelled. Payment status will remain pending."}
 
 
 @router.get(

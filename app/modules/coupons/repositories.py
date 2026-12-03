@@ -24,11 +24,7 @@ class CouponRepository:
         self,
         coupon_id: UUID,
     ) -> Coupon | None:
-        stmt = (
-            select(Coupon)
-            .where(Coupon.id == coupon_id)
-            .with_for_update()
-        )
+        stmt = select(Coupon).where(Coupon.id == coupon_id).with_for_update()
         return await self.db_session.scalar(stmt)
 
     async def get_by_code(self, code: str) -> Coupon | None:
@@ -39,11 +35,7 @@ class CouponRepository:
         self,
         code: str,
     ) -> Coupon | None:
-        stmt = (
-            select(Coupon)
-            .where(Coupon.code == code)
-            .with_for_update()
-        )
+        stmt = select(Coupon).where(Coupon.code == code).with_for_update()
         return await self.db_session.scalar(stmt)
 
     async def get_all(

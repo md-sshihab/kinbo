@@ -10,7 +10,6 @@ from app.modules.recommendations.schemas import (
 )
 from app.modules.users.dependencies import CurrentUserDep
 
-
 router = APIRouter(
     prefix="/recommendations",
     tags=["Recommendations"],

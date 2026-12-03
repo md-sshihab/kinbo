@@ -1,13 +1,11 @@
-
-from typing import Annotated
 import uuid
+from typing import Annotated
 
 from fastapi import APIRouter, Depends, Query, status
 
 from app.modules.audit_logs.dependencies import AuditLogServiceDep
 from app.modules.audit_logs.schemas import AuditLogRead
 from app.modules.users.dependencies import require_admin
-
 
 router = APIRouter(
     prefix="/audit-logs",

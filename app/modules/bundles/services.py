@@ -1,4 +1,4 @@
-from decimal import Decimal, ROUND_HALF_UP
+from decimal import ROUND_HALF_UP, Decimal
 from uuid import UUID
 
 from fastapi import HTTPException, status
@@ -48,9 +48,7 @@ class ProductBundleService:
         bundle_items = []
 
         for item in data.items:
-            product = await self.product_repo.get_by_id(
-                item.product_id
-            )
+            product = await self.product_repo.get_by_id(item.product_id)
 
             if product is None:
                 raise HTTPException(
@@ -86,19 +84,12 @@ class ProductBundleService:
         bundle: ProductBundle,
     ) -> dict:
         subtotal = sum(
-            (
-                item.product.price * item.quantity
-                for item in bundle.items
-            ),
+            (item.product.price * item.quantity for item in bundle.items),
             Decimal("0.00"),
         )
 
         if bundle.discount_type == BundleDiscountType.PERCENTAGE:
-            discount = (
-                subtotal
-                * bundle.discount_value
-                / Decimal("100")
-            )
+            discount = subtotal * bundle.discount_value / Decimal(100)
         else:
             discount = bundle.discount_value
 
@@ -110,10 +101,8 @@ class ProductBundleService:
         product_reads = {}
 
         for item in bundle.items:
-            product_reads[item.product_id] = (
-                await self.product_service._to_read(
-                    item.product
-                )
+            product_reads[item.product_id] = await self.product_service._to_read(
+                item.product
             )
 
         return {
@@ -165,10 +154,7 @@ class ProductBundleService:
         )
 
         return {
-            "items": [
-                await self._build_response(bundle)
-                for bundle in bundles
-            ],
+            "items": [await self._build_response(bundle) for bundle in bundles],
             "total": total,
         }
 

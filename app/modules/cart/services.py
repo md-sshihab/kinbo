@@ -1,14 +1,13 @@
-
+from decimal import ROUND_HALF_UP, Decimal
 from uuid import UUID
 
 from app.core.exceptions.errors import ConflictError, NotFoundError
+from app.modules.bundles.repositories import ProductBundleRepository
 from app.modules.cart.models import Cart, CartItem
 from app.modules.cart.repositories import CartRepository
 from app.modules.cart.schemas import CartItemRead, CartRead
 from app.modules.catalog.repositories import ProductRepository
 from app.modules.variants.repositories import ProductVariantRepository
-from decimal import Decimal, ROUND_HALF_UP
-from app.modules.bundles.repositories import ProductBundleRepository
 
 
 class CartService:
@@ -58,20 +57,12 @@ class CartService:
                 )
 
                 if bundle.discount_type.value == "percentage":
-                    discount = (
-                        bundle_subtotal
-                        * bundle.discount_value
-                        / Decimal("100")
-                    )
+                    discount = bundle_subtotal * bundle.discount_value / Decimal(100)
                 else:
                     discount = bundle.discount_value
 
-                discount = self._money(
-                    min(discount, bundle_subtotal)
-                )
-                unit_price = self._money(
-                    bundle_subtotal - discount
-                )
+                discount = self._money(min(discount, bundle_subtotal))
+                unit_price = self._money(bundle_subtotal - discount)
 
                 items.append(
                     CartItemRead(
@@ -94,23 +85,15 @@ class CartService:
                 )
 
             else:
-                unit_price = (
-                    item.variant.price
-                    if item.variant
-                    else item.product.price
-                )
+                unit_price = item.variant.price if item.variant else item.product.price
 
                 items.append(
                     CartItemRead(
                         id=item.id,
                         product_id=item.product_id,
                         variant_id=item.variant_id,
-                        variant_name=(
-                            item.variant.name if item.variant else None
-                        ),
-                        variant_sku=(
-                            item.variant.sku if item.variant else None
-                        ),
+                        variant_name=(item.variant.name if item.variant else None),
+                        variant_sku=(item.variant.sku if item.variant else None),
                         variant_attributes=(
                             item.variant.attributes if item.variant else None
                         ),
@@ -212,7 +195,6 @@ class CartService:
         cart = await self._reload_cart(user_id)
         return self._to_cart_read(cart)
 
-
     async def add_bundle(
         self,
         user_id: UUID,
@@ -273,7 +255,6 @@ class CartService:
 
         cart = await self._reload_cart(user_id)
         return self._to_cart_read(cart)
-
 
     async def update_item(
         self,

@@ -1,4 +1,3 @@
-
 from uuid import UUID
 
 from sqlalchemy import func, select
@@ -19,12 +18,9 @@ class OrderRepository:
 
     async def get_by_id(self, order_id: UUID) -> Order | None:
         stmt = (
-            select(Order)
-            .where(Order.id == order_id)
-            .options(selectinload(Order.items))
+            select(Order).where(Order.id == order_id).options(selectinload(Order.items))
         )
         return await self.db_session.scalar(stmt)
-
 
     async def get_order_item_with_order(
         self,
@@ -36,7 +32,6 @@ class OrderRepository:
             .options(selectinload(OrderItem.order))
         )
         return await self.db_session.scalar(stmt)
-
 
     async def get_by_id_for_update(
         self,
@@ -114,6 +109,17 @@ class OrderRepository:
         result = await self.db_session.scalars(stmt)
 
         return list(result.all()), total or 0
+
+    async def get_recent(self, limit: int = 5) -> list[Order]:
+        stmt = (
+            select(Order)
+            .options(selectinload(Order.items))
+            .order_by(Order.created_at.desc())
+            .limit(limit)
+        )
+
+        result = await self.db_session.scalars(stmt)
+        return list(result.all())
 
     async def save(self, order: Order) -> Order:
         await self.db_session.flush()

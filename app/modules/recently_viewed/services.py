@@ -38,25 +38,23 @@ class RecentlyViewedService:
                 detail="Product not found",
             )
 
-        viewed_product = (
-            await self.recently_viewed_repo.get_by_user_and_product(
-                user_id,
-                product_id,
-            )
+        viewed_product = await self.recently_viewed_repo.get_by_user_and_product(
+            user_id,
+            product_id,
         )
 
         if viewed_product is None:
-            viewed_product = await self.recently_viewed_repo.create({
-                "user_id": user_id,
-                "product_id": product_id,
-            })
+            viewed_product = await self.recently_viewed_repo.create(
+                {
+                    "user_id": user_id,
+                    "product_id": product_id,
+                }
+            )
         else:
             viewed_product.view_count += 1
             viewed_product.viewed_at = func.now()
 
-            await self.recently_viewed_repo.save(
-                viewed_product
-            )
+            await self.recently_viewed_repo.save(viewed_product)
 
         return RecentlyViewedRead(
             id=viewed_product.id,
@@ -65,7 +63,6 @@ class RecentlyViewedService:
             view_count=viewed_product.view_count,
             product=await self.product_service._to_read(product),
         )
-
 
     async def get_recently_viewed(
         self,
@@ -86,9 +83,7 @@ class RecentlyViewedService:
                     product_id=viewed_product.product_id,
                     viewed_at=viewed_product.viewed_at,
                     view_count=viewed_product.view_count,
-                    product=await self.product_service._to_read(
-                        viewed_product.product
-                    ),
+                    product=await self.product_service._to_read(viewed_product.product),
                 )
             )
 

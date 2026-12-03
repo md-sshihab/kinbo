@@ -3,8 +3,8 @@ from uuid import UUID
 from sqlalchemy import func, select
 from sqlalchemy.ext.asyncio import AsyncSession
 
-from app.modules.categories.models import Category
 from app.modules.catalog.models import Product
+from app.modules.categories.models import Category
 
 
 class CategoryRepository:
@@ -26,9 +26,7 @@ class CategoryRepository:
         return await self.db_session.scalar(stmt)
 
     async def exists_by_name(self, name: str) -> bool:
-        stmt = select(Category.id).where(
-            func.lower(Category.name) == name.lower()
-        )
+        stmt = select(Category.id).where(func.lower(Category.name) == name.lower())
         return await self.db_session.scalar(stmt) is not None
 
     async def exists_by_slug(self, slug: str) -> bool:
@@ -45,9 +43,7 @@ class CategoryRepository:
         return category
 
     async def has_products(self, category_id: UUID) -> bool:
-        stmt = select(Product.id).where(
-            Product.category_id == category_id
-        ).limit(1)
+        stmt = select(Product.id).where(Product.category_id == category_id).limit(1)
         return await self.db_session.scalar(stmt) is not None
 
     async def delete(self, category: Category) -> None:

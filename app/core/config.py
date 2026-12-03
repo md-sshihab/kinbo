@@ -1,7 +1,6 @@
-
 from functools import lru_cache
 
-from pydantic import SecretStr, Field, model_validator
+from pydantic import Field, SecretStr, model_validator
 from pydantic_settings import BaseSettings, SettingsConfigDict
 from sqlalchemy.engine import URL
 
@@ -48,24 +47,17 @@ class Settings(BaseSettings):
     SMTP_USE_TLS: bool = True
     SMTP_USE_SSL: bool = False
 
-
     @model_validator(mode="after")
     def validate_sslcommerz_config(self):
         if not self.SSLCOMMERZ_IS_SANDBOX:
             if not self.SSLCOMMERZ_STORE_ID:
-                raise ValueError(
-                    "SSLCommerz Store ID is required in production"
-                )
+                raise ValueError("SSLCommerz Store ID is required in production")
 
             if not self.SSLCOMMERZ_STORE_PASSWORD.get_secret_value():
-                raise ValueError(
-                    "SSLCommerz Store Password is required in production"
-                )
+                raise ValueError("SSLCommerz Store Password is required in production")
 
             if not self.BACKEND_PUBLIC_URL.startswith("https://"):
-                raise ValueError(
-                    "Production requires an HTTPS backend URL"
-                )
+                raise ValueError("Production requires an HTTPS backend URL")
 
         return self
 

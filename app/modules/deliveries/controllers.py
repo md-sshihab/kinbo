@@ -1,11 +1,9 @@
-
 from typing import Annotated
 from uuid import UUID
 
 from fastapi import APIRouter, Depends, Query, status
 
 from app.modules.deliveries.dependencies import get_delivery_service
-from app.modules.deliveries.models import DeliveryStatus
 from app.modules.deliveries.schemas import (
     DeliveryAssign,
     DeliveryCreate,
@@ -20,7 +18,6 @@ from app.modules.users.dependencies import (
     CurrentUserDep,
     require_admin,
 )
-
 
 router = APIRouter(
     prefix="/deliveries",

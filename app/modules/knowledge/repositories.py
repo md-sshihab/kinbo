@@ -1,4 +1,3 @@
-
 import uuid
 
 from sqlalchemy import delete, func, select
@@ -16,9 +15,7 @@ class KnowledgeRepository:
 
     async def replace_all(self, chunks: list[KnowledgeChunk]) -> None:
         await self.db_session.execute(
-            delete(KnowledgeChunk).execution_options(
-                synchronize_session=False
-            )
+            delete(KnowledgeChunk).execution_options(synchronize_session=False)
         )
         self.db_session.add_all(chunks)
         await self.db_session.flush()
@@ -90,9 +87,7 @@ class KnowledgeRepository:
 
         return [
             (chunk, score_value)
-            for chunk, score_value in (
-                await self.db_session.execute(stmt)
-            ).all()
+            for chunk, score_value in (await self.db_session.execute(stmt)).all()
         ]
 
     async def semantic_search(
@@ -100,18 +95,12 @@ class KnowledgeRepository:
     ) -> list[tuple[KnowledgeChunk, float]]:
         distance = KnowledgeChunk.embedding.cosine_distance(vector)
 
-        stmt = (
-            select(KnowledgeChunk, 1 - distance)
-            .order_by(distance)
-            .limit(limit)
-        )
+        stmt = select(KnowledgeChunk, 1 - distance).order_by(distance).limit(limit)
 
         if source:
             stmt = stmt.where(KnowledgeChunk.source == source)
 
         return [
             (chunk, score)
-            for chunk, score in (
-                await self.db_session.execute(stmt)
-            ).all()
+            for chunk, score in (await self.db_session.execute(stmt)).all()
         ]

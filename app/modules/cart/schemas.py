@@ -1,4 +1,3 @@
-
 from decimal import Decimal
 from uuid import UUID
 
@@ -10,7 +9,6 @@ from pydantic import (
 )
 
 
-
 class CartItemAdd(BaseModel):
     product_id: UUID | None = None
     variant_id: UUID | None = None
@@ -20,21 +18,16 @@ class CartItemAdd(BaseModel):
     @model_validator(mode="after")
     def validate_item(self):
         if (self.product_id is None) == (self.bundle_id is None):
-            raise ValueError(
-                "Provide either product_id or bundle_id"
-            )
+            raise ValueError("Provide either product_id or bundle_id")
 
         if self.bundle_id is not None and self.variant_id is not None:
-            raise ValueError(
-                "Bundle cannot have a variant_id"
-            )
+            raise ValueError("Bundle cannot have a variant_id")
 
         return self
 
 
 class CartItemUpdate(BaseModel):
     quantity: int = Field(gt=0, le=99)
-
 
 
 class CartItemRead(BaseModel):

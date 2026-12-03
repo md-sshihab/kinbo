@@ -1,4 +1,3 @@
-
 import logging
 from typing import Any
 
@@ -12,7 +11,6 @@ from app.integrations.llm.base import (
     ToolRunner,
     ToolSpec,
 )
-
 
 ROLES = {"user": "user", "assistant": "model"}
 
@@ -120,11 +118,7 @@ class GeminiProvider:
                 logger.warning("Maximum tool execution rounds reached.")
                 break
 
-            candidate = (
-                response.candidates[0]
-                if response.candidates
-                else None
-            )
+            candidate = response.candidates[0] if response.candidates else None
 
             if candidate is None or candidate.content is None:
                 raise LLMUnavailableError(

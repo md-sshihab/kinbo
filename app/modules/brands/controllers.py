@@ -10,7 +10,6 @@ from app.modules.brands.schemas import (
 )
 from app.modules.users.dependencies import require_admin
 
-
 router = APIRouter(
     prefix="/brands",
     tags=["Brands"],

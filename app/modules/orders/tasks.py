@@ -1,4 +1,3 @@
-
 import logging
 
 from app.core.email import EmailService
@@ -45,12 +44,8 @@ async def send_order_status_email(
     status: str,
 ) -> None:
     status_messages = {
-        "shipped": (
-            "Your order has been shipped and is on its way."
-        ),
-        "delivered": (
-            "Your order has been successfully delivered."
-        ),
+        "shipped": ("Your order has been shipped and is on its way."),
+        "delivered": ("Your order has been successfully delivered."),
     }
 
     message = status_messages.get(status)

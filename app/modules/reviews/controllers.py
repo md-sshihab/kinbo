@@ -1,4 +1,3 @@
-
 from typing import Annotated
 from uuid import UUID
 
@@ -14,10 +13,7 @@ from app.modules.reviews.schemas import (
     ReviewUpdate,
 )
 from app.modules.users.dependencies import CurrentUserDep, require_admin
-from app.modules.users.dependencies import AdminDep, CurrentUserDep
-from app.modules.users.dependencies import CurrentUserDep
 from app.modules.users.models import Role
-
 
 router = APIRouter(
     prefix="/reviews",
@@ -87,7 +83,7 @@ async def get_all_reviews(
     service: ReviewServiceDep,
     page: Annotated[int, Query(ge=1)] = 1,
     page_size: Annotated[int, Query(ge=1, le=100)] = 10,
-    review_status: ReviewStatus | None = Query(default=None, alias="status"),
+    review_status: ReviewStatus | None = Query(default=None, alias="status"),  # noqa: B008
 ) -> ReviewList:
     return await service.get_all_reviews(
         page=page,

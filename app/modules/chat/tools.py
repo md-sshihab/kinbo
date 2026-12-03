@@ -1,4 +1,3 @@
-
 import logging
 from typing import Any, Literal
 
@@ -11,7 +10,6 @@ from app.modules.catalog.schemas import ProductFilters, ProductRead
 from app.modules.catalog.services import ProductService
 from app.modules.knowledge.schemas import SearchMode, Source
 from app.modules.knowledge.services import KnowledgeService
-
 
 logger = logging.getLogger(__name__)
 
@@ -132,9 +130,7 @@ async def execute_tool(
 
             page = await products.get_all_products(filters)
 
-            return {
-                "products": [summary(product) for product in page.items]
-            }
+            return {"products": [summary(product) for product in page.items]}
 
         if name == "get_product_details":
             validated = GetProductDetailsArgs.model_validate(args)
@@ -154,10 +150,7 @@ async def execute_tool(
             )
 
             return {
-                "sections": [
-                    {"title": hit.title, "text": hit.content}
-                    for hit in hits
-                ]
+                "sections": [{"title": hit.title, "text": hit.content} for hit in hits]
             }
 
         return {"error": f"Unknown tool: {name}"}

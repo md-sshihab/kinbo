@@ -5,7 +5,6 @@ import aiosmtplib
 
 from app.core.config import get_settings
 
-
 logger = logging.getLogger(__name__)
 
 
@@ -27,10 +26,7 @@ class EmailService:
 
         message = EmailMessage()
 
-        message["From"] = (
-            f"{settings.SMTP_FROM_NAME} "
-            f"<{settings.SMTP_FROM_EMAIL}>"
-        )
+        message["From"] = f"{settings.SMTP_FROM_NAME} <{settings.SMTP_FROM_EMAIL}>"
         message["To"] = to_email
         message["Subject"] = subject
 
@@ -48,10 +44,7 @@ class EmailService:
                 hostname=settings.SMTP_HOST,
                 port=settings.SMTP_PORT,
                 username=settings.SMTP_USERNAME or None,
-                password=(
-                    settings.SMTP_PASSWORD.get_secret_value()
-                    or None
-                ),
+                password=(settings.SMTP_PASSWORD.get_secret_value() or None),
                 start_tls=settings.SMTP_USE_TLS,
                 use_tls=settings.SMTP_USE_SSL,
             )

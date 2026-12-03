@@ -1,4 +1,3 @@
-
 from pydantic import BaseModel, Field, field_validator
 
 from app.integrations.llm.base import ChatMessage

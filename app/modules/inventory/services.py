@@ -1,4 +1,3 @@
-
 from uuid import UUID
 
 from app.core.exceptions.errors import ConflictError, NotFoundError
@@ -34,9 +33,7 @@ class InventoryService:
         admin_id: UUID,
         data: InventoryUpdate,
     ) -> InventoryTransactionRead:
-        product = await self.product_repo.get_by_id_for_update(
-            product_id
-        )
+        product = await self.product_repo.get_by_id_for_update(product_id)
 
         if product is None:
             raise NotFoundError("Product", str(product_id))
@@ -116,10 +113,7 @@ class InventoryService:
         )
 
         return InventoryTransactionList(
-            items=[
-                InventoryTransactionRead.model_validate(item)
-                for item in items
-            ],
+            items=[InventoryTransactionRead.model_validate(item) for item in items],
             total=total,
         )
 
@@ -134,10 +128,7 @@ class InventoryService:
         )
 
         return InventoryTransactionList(
-            items=[
-                InventoryTransactionRead.model_validate(item)
-                for item in items
-            ],
+            items=[InventoryTransactionRead.model_validate(item) for item in items],
             total=total,
         )
 

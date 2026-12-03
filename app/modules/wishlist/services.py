@@ -65,9 +65,6 @@ class WishlistService:
         items, total = await self.wishlist_repo.get_by_user(user_id)
 
         return WishlistList(
-            items=[
-                WishlistRead.model_validate(item)
-                for item in items
-            ],
+            items=[WishlistRead.model_validate(item) for item in items],
             total=total,
         )

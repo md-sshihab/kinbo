@@ -1,18 +1,16 @@
-
 import uuid
 from typing import TYPE_CHECKING
 
 if TYPE_CHECKING:
+    from app.modules.bundles.models import ProductBundle
     from app.modules.catalog.models import Product
     from app.modules.variants.models import ProductVariant
-    from app.modules.bundles.models import ProductBundle
 from sqlalchemy import (
     CheckConstraint,
     ForeignKey,
     Integer,
     UniqueConstraint,
 )
-
 from sqlalchemy.orm import Mapped, mapped_column, relationship
 
 from app.db.base import Base, TimeStampMixin

@@ -8,7 +8,7 @@ from app.modules.bundles.repositories import ProductBundleRepository
 
 
 def get_bundle_repository(
-    session: AsyncSession = Depends(get_session),
+    session: AsyncSession = Depends(get_session),  # noqa: B008
 ) -> ProductBundleRepository:
     return ProductBundleRepository(session)
 
@@ -18,11 +18,11 @@ ProductBundleRepositoryDep = Annotated[
     Depends(get_bundle_repository),
 ]
 
+from app.modules.bundles.services import ProductBundleService
 from app.modules.catalog.dependencies import (
     ProductRepositoryDep,
     ProductServiceDep,
 )
-from app.modules.bundles.services import ProductBundleService
 
 
 def get_product_bundle_service(

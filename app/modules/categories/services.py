@@ -28,10 +28,7 @@ class CategoryService:
 
     async def get_all(self) -> list[CategoryRead]:
         categories = await self.repo.list_all()
-        return [
-            CategoryRead.model_validate(category)
-            for category in categories
-        ]
+        return [CategoryRead.model_validate(category) for category in categories]
 
     async def get_by_id(self, category_id: UUID) -> CategoryRead:
         category = await self.repo.get_by_id(category_id)
@@ -53,17 +50,19 @@ class CategoryService:
 
         update_data = data.model_dump(exclude_unset=True)
 
-        if "name" in update_data and await self.repo.exists_by_name(
-            update_data["name"]
+        if (
+            "name" in update_data
+            and await self.repo.exists_by_name(update_data["name"])
+            and update_data["name"].lower() != category.name.lower()
         ):
-            if update_data["name"].lower() != category.name.lower():
-                raise ConflictError("Category", update_data["name"])
+            raise ConflictError("Category", update_data["name"])
 
-        if "slug" in update_data and await self.repo.exists_by_slug(
-            update_data["slug"]
+        if (
+            "slug" in update_data
+            and await self.repo.exists_by_slug(update_data["slug"])
+            and update_data["slug"] != category.slug
         ):
-            if update_data["slug"] != category.slug:
-                raise ConflictError("Category", update_data["slug"])
+            raise ConflictError("Category", update_data["slug"])
 
         for field, value in update_data.items():
             setattr(category, field, value)

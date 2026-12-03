@@ -1,4 +1,3 @@
-
 from uuid import UUID
 
 from sqlalchemy import func, select
@@ -25,9 +24,7 @@ class ReviewRepository:
         review_id: UUID,
     ) -> Review | None:
         result = await self.db_session.execute(
-            select(Review)
-            .where(Review.id == review_id)
-            .with_for_update()
+            select(Review).where(Review.id == review_id).with_for_update()
         )
         return result.scalar_one_or_none()
 
@@ -36,9 +33,7 @@ class ReviewRepository:
         order_item_id: UUID,
     ) -> Review | None:
         result = await self.db_session.execute(
-            select(Review).where(
-                Review.order_item_id == order_item_id
-            )
+            select(Review).where(Review.order_item_id == order_item_id)
         )
         return result.scalar_one_or_none()
 
@@ -71,9 +66,7 @@ class ReviewRepository:
         page_size: int = 10,
         status: ReviewStatus | None = ReviewStatus.APPROVED,
     ) -> tuple[list[Review], int]:
-        base = select(Review).where(
-            Review.product_id == product_id
-        )
+        base = select(Review).where(Review.product_id == product_id)
 
         if status is not None:
             base = base.where(Review.status == status)

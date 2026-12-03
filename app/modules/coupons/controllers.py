@@ -1,4 +1,3 @@
-
 from uuid import UUID
 
 from fastapi import APIRouter, Depends, Query, status
@@ -17,7 +16,6 @@ from app.modules.users.dependencies import (
     CurrentUserDep,
     require_admin,
 )
-
 
 router = APIRouter(
     prefix="/coupons",

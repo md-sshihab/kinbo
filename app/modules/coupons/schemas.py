@@ -28,10 +28,7 @@ class CouponCreate(BaseModel):
         if self.expires_at <= self.starts_at:
             raise ValueError("Expiry must be after start date.")
 
-        if (
-            self.discount_type == DiscountType.PERCENTAGE
-            and self.discount_value > 100
-        ):
+        if self.discount_type == DiscountType.PERCENTAGE and self.discount_value > 100:
             raise ValueError("Percentage discount cannot exceed 100.")
 
         return self

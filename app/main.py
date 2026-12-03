@@ -1,24 +1,21 @@
-
 from contextlib import asynccontextmanager
 from pathlib import Path
 
 from fastapi import FastAPI, HTTPException, status
 from fastapi.middleware.cors import CORSMiddleware
+from fastapi.staticfiles import StaticFiles
+from slowapi import _rate_limit_exceeded_handler
+from slowapi.errors import RateLimitExceeded
 from sqlalchemy import text
 
 from app.api.v1.router import api_router
 from app.core.config import get_settings
 from app.core.exceptions.handlers import register_exception_handlers
-from app.core.redis import redis_client, close_redis
-from app.db.session import SessionDep
-from fastapi.staticfiles import StaticFiles
-from slowapi import _rate_limit_exceeded_handler
-from slowapi.errors import RateLimitExceeded
-
 from app.core.rate_limit import limiter
-
+from app.core.redis import close_redis, redis_client
 from app.core.security_headers import SecurityHeadersMiddleware
-
+from app.db.session import SessionDep
+from app.integrations.embeddings.dependencies import get_embedding_client
 
 settings = get_settings()
 
@@ -27,6 +24,7 @@ settings = get_settings()
 async def lifespan(app: FastAPI):
     await redis_client.ping()
     yield
+    await get_embedding_client().close()
     await close_redis()
 
 
@@ -78,10 +76,7 @@ async def health_db(session: SessionDep) -> dict[str, str]:
     version = result.scalar_one()
 
     ext = await session.execute(
-        text(
-            "SELECT EXISTS "
-            "(SELECT 1 FROM pg_extension WHERE extname = 'vector');"
-        )
+        text("SELECT EXISTS (SELECT 1 FROM pg_extension WHERE extname = 'vector');")
     )
     has_vector = ext.scalar_one()
 

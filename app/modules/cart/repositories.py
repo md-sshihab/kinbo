@@ -1,12 +1,12 @@
-
 from uuid import UUID
 
 from sqlalchemy import select
 from sqlalchemy.ext.asyncio import AsyncSession
 from sqlalchemy.orm import joinedload, selectinload
 
+from app.modules.bundles.models import BundleItem, ProductBundle
 from app.modules.cart.models import Cart, CartItem
-from app.modules.bundles.models import ProductBundle, BundleItem
+
 
 class CartRepository:
     def __init__(self, db_session: AsyncSession):
@@ -89,7 +89,6 @@ class CartRepository:
             )
         )
         return await self.db_session.scalar(stmt)
-
 
     async def get_item_by_id(
         self,

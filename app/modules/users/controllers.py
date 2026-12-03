@@ -1,32 +1,28 @@
-
 from typing import Annotated
 
 from fastapi import APIRouter, Depends, Request, status
 from fastapi.security import OAuth2PasswordRequestForm
 
-
-
 from app.core.rate_limit import limiter
-
 from app.modules.users.dependencies import (
-    UserServiceDep,
     CurrentUserDep,
+    UserServiceDep,
 )
 from app.modules.users.schemas import (
     AccountDeactivationResponse,
     ChangePasswordRequest,
     EmailVerificationResponse,
     ForgotPasswordRequest,
+    LogoutResponse,
     PasswordResetResponse,
+    RefreshTokenRequest,
     ResendVerificationRequest,
     ResetPasswordRequest,
     Token,
-    RefreshTokenRequest,
     UserCreate,
     UserRead,
     UserUpdate,
     VerifyEmailRequest,
-    LogoutResponse,
 )
 
 router: APIRouter = APIRouter(
@@ -80,7 +76,6 @@ async def refresh_token(
     return await service.refresh_access_token(
         raw_token=data.refresh_token,
     )
-
 
 
 @router.post(
@@ -149,8 +144,6 @@ async def forgot_password(
     return await service.forgot_password(data)
 
 
-
-
 @router.post(
     "/reset-password",
     response_model=PasswordResetResponse,
@@ -163,7 +156,6 @@ async def reset_password(
     service: UserServiceDep,
 ) -> PasswordResetResponse:
     return await service.reset_password(data)
-
 
 
 @router.put(
@@ -194,8 +186,6 @@ async def verify_email(
     service: UserServiceDep,
 ) -> EmailVerificationResponse:
     return await service.verify_email(data)
-
-
 
 
 @router.post(

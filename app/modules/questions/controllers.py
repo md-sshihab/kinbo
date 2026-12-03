@@ -1,4 +1,3 @@
-
 from typing import Annotated
 from uuid import UUID
 
@@ -15,7 +14,6 @@ from app.modules.questions.schemas import (
 )
 from app.modules.users.dependencies import CurrentUserDep, require_admin
 from app.modules.users.models import Role
-
 
 router = APIRouter(
     prefix="/questions",
@@ -87,7 +85,7 @@ async def get_all_questions(
     service: ProductQuestionServiceDep,
     page: Annotated[int, Query(ge=1)] = 1,
     page_size: Annotated[int, Query(ge=1, le=100)] = 10,
-    question_status: QuestionStatus | None = Query(
+    question_status: QuestionStatus | None = Query(  # noqa: B008
         default=None,
         alias="status",
     ),

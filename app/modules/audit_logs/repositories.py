@@ -1,4 +1,3 @@
-
 import uuid
 
 from sqlalchemy import desc, select
@@ -37,19 +36,12 @@ class AuditLogRepository:
             stmt = stmt.where(AuditLog.admin_id == admin_id)
 
         if resource_type:
-            stmt = stmt.where(
-                AuditLog.resource_type == resource_type
-            )
+            stmt = stmt.where(AuditLog.resource_type == resource_type)
 
         if action:
             stmt = stmt.where(AuditLog.action == action)
 
-        stmt = (
-            stmt
-            .order_by(desc(AuditLog.created_at))
-            .limit(limit)
-            .offset(offset)
-        )
+        stmt = stmt.order_by(desc(AuditLog.created_at)).limit(limit).offset(offset)
 
         result = await self.session.execute(stmt)
         return list(result.scalars().all())

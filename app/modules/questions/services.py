@@ -1,4 +1,3 @@
-
 from uuid import UUID
 
 from app.core.exceptions.errors import (
@@ -63,9 +62,7 @@ class ProductQuestionService:
         admin_id: UUID,
         data: ProductQuestionAnswer,
     ) -> ProductQuestionRead:
-        question = await self.question_repo.get_by_id_for_update(
-            question_id
-        )
+        question = await self.question_repo.get_by_id_for_update(question_id)
 
         if question is None:
             raise NotFoundError("Product question", str(question_id))
@@ -88,9 +85,7 @@ class ProductQuestionService:
         question_id: UUID,
         data: ProductQuestionStatusUpdate,
     ) -> ProductQuestionRead:
-        question = await self.question_repo.get_by_id_for_update(
-            question_id
-        )
+        question = await self.question_repo.get_by_id_for_update(question_id)
 
         if question is None:
             raise NotFoundError("Product question", str(question_id))
@@ -106,17 +101,13 @@ class ProductQuestionService:
         user_id: UUID,
         is_admin: bool = False,
     ) -> None:
-        question = await self.question_repo.get_by_id_for_update(
-            question_id
-        )
+        question = await self.question_repo.get_by_id_for_update(question_id)
 
         if question is None:
             raise NotFoundError("Product question", str(question_id))
 
         if not is_admin and question.user_id != user_id:
-            raise ForbiddenError(
-                "You cannot delete another customer's question."
-            )
+            raise ForbiddenError("You cannot delete another customer's question.")
 
         await self.question_repo.delete(question)
 

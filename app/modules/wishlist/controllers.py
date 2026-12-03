@@ -6,7 +6,6 @@ from app.modules.users.dependencies import CurrentUserDep
 from app.modules.wishlist.dependencies import WishlistServiceDep
 from app.modules.wishlist.schemas import WishlistCreate, WishlistList, WishlistRead
 
-
 router = APIRouter(
     prefix="/wishlist",
     tags=["Wishlist"],

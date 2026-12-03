@@ -7,10 +7,9 @@ from sqlalchemy import (
     UniqueConstraint,
     func,
 )
-from sqlalchemy.orm import Mapped, mapped_column
+from sqlalchemy.orm import Mapped, mapped_column, relationship
 
 from app.db.base import Base, TimeStampMixin
-from sqlalchemy.orm import Mapped, mapped_column, relationship
 from app.modules.catalog.models import Product
 
 

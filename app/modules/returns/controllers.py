@@ -4,7 +4,6 @@ from uuid import UUID
 from fastapi import APIRouter, Depends, Query, status
 
 from app.modules.returns.dependencies import get_return_service
-from app.modules.returns.models import ReturnStatus
 from app.modules.returns.schemas import (
     ReturnCreate,
     ReturnList,
@@ -17,7 +16,6 @@ from app.modules.users.dependencies import (
     CurrentUserDep,
 )
 from app.modules.users.models import Role
-
 
 router = APIRouter(
     prefix="/returns",
@@ -94,11 +92,7 @@ async def get_return(
 ) -> ReturnRead:
     return await service.get_return(
         return_id=return_id,
-        user_id=(
-            None
-            if current_user.role == Role.ADMIN
-            else current_user.id
-        ),
+        user_id=(None if current_user.role == Role.ADMIN else current_user.id),
     )
 
 

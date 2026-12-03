@@ -1,4 +1,3 @@
-
 from uuid import UUID
 
 from app.core.exceptions.errors import (
@@ -36,17 +35,13 @@ class ReviewService:
         user_id: UUID,
         data: ReviewCreate,
     ) -> ReviewRead:
-        order_item = await self.order_repo.get_order_item_with_order(
-            data.order_item_id
-        )
+        order_item = await self.order_repo.get_order_item_with_order(data.order_item_id)
 
         if order_item is None:
             raise NotFoundError("Order item", str(data.order_item_id))
 
         if order_item.order.user_id != user_id:
-            raise ForbiddenError(
-                "You cannot review another customer's order item."
-            )
+            raise ForbiddenError("You cannot review another customer's order item.")
 
         if order_item.order.status != OrderStatus.DELIVERED:
             raise ConflictError(
@@ -54,9 +49,7 @@ class ReviewService:
                 str(data.order_item_id),
             )
 
-        existing = await self.review_repo.get_by_order_item_id(
-            data.order_item_id
-        )
+        existing = await self.review_repo.get_by_order_item_id(data.order_item_id)
 
         if existing is not None:
             raise ConflictError("Review", str(data.order_item_id))
@@ -86,9 +79,7 @@ class ReviewService:
             raise NotFoundError("Review", str(review_id))
 
         if review.user_id != user_id:
-            raise ForbiddenError(
-                "You cannot update another customer's review."
-            )
+            raise ForbiddenError("You cannot update another customer's review.")
 
         if review.status != ReviewStatus.PENDING:
             raise ConflictError(
@@ -120,9 +111,7 @@ class ReviewService:
             raise NotFoundError("Review", str(review_id))
 
         if not is_admin and review.user_id != user_id:
-            raise ForbiddenError(
-                "You cannot delete another customer's review."
-            )
+            raise ForbiddenError("You cannot delete another customer's review.")
 
         await self.review_repo.delete(review)
 

@@ -1,4 +1,3 @@
-
 from uuid import UUID
 
 from sqlalchemy import func, select
@@ -50,18 +49,14 @@ class ProductQuestionRepository:
         page_size: int = 10,
         status: QuestionStatus | None = QuestionStatus.ANSWERED,
     ) -> tuple[list[ProductQuestion], int]:
-        base = select(ProductQuestion).where(
-            ProductQuestion.product_id == product_id
-        )
+        base = select(ProductQuestion).where(ProductQuestion.product_id == product_id)
 
         if status is not None:
             base = base.where(ProductQuestion.status == status)
 
         total = await self.db_session.scalar(
             select(func.count()).select_from(
-                base.with_only_columns(
-                    ProductQuestion.id
-                ).subquery()
+                base.with_only_columns(ProductQuestion.id).subquery()
             )
         )
 
@@ -79,15 +74,11 @@ class ProductQuestionRepository:
         page: int = 1,
         page_size: int = 10,
     ) -> tuple[list[ProductQuestion], int]:
-        base = select(ProductQuestion).where(
-            ProductQuestion.user_id == user_id
-        )
+        base = select(ProductQuestion).where(ProductQuestion.user_id == user_id)
 
         total = await self.db_session.scalar(
             select(func.count()).select_from(
-                base.with_only_columns(
-                    ProductQuestion.id
-                ).subquery()
+                base.with_only_columns(ProductQuestion.id).subquery()
             )
         )
 
@@ -112,9 +103,7 @@ class ProductQuestionRepository:
 
         total = await self.db_session.scalar(
             select(func.count()).select_from(
-                base.with_only_columns(
-                    ProductQuestion.id
-                ).subquery()
+                base.with_only_columns(ProductQuestion.id).subquery()
             )
         )
 

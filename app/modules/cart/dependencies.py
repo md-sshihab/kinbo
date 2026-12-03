@@ -1,14 +1,14 @@
-
 from typing import Annotated
 
 from fastapi import Depends
 
 from app.db.session import SessionDep
+from app.modules.bundles.repositories import ProductBundleRepository
 from app.modules.cart.repositories import CartRepository
 from app.modules.cart.services import CartService
 from app.modules.catalog.repositories import ProductRepository
 from app.modules.variants.repositories import ProductVariantRepository
-from app.modules.bundles.repositories import ProductBundleRepository
+
 
 def get_cart_service(session: SessionDep) -> CartService:
     return CartService(
@@ -17,6 +17,7 @@ def get_cart_service(session: SessionDep) -> CartService:
         variant_repo=ProductVariantRepository(session),
         bundle_repo=ProductBundleRepository(session),
     )
+
 
 CartServiceDep = Annotated[
     CartService,

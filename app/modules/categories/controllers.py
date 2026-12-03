@@ -10,7 +10,6 @@ from app.modules.categories.schemas import (
 )
 from app.modules.users.dependencies import require_admin
 
-
 router = APIRouter(
     prefix="/categories",
     tags=["Categories"],

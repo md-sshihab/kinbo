@@ -31,9 +31,7 @@ class WishlistRepository:
         self,
         user_id: UUID,
     ) -> tuple[list[Wishlist], int]:
-        base = select(Wishlist).where(
-            Wishlist.user_id == user_id
-        )
+        base = select(Wishlist).where(Wishlist.user_id == user_id)
 
         total = await self.db_session.scalar(
             select(func.count()).select_from(

@@ -1,4 +1,3 @@
-
 import uuid
 from typing import Any
 
@@ -54,7 +53,4 @@ class AuditLogService:
             action=action,
         )
 
-        return [
-            AuditLogRead.model_validate(log)
-            for log in logs
-        ]
+        return [AuditLogRead.model_validate(log) for log in logs]

@@ -1,5 +1,6 @@
-
 import uuid
+
+from fastapi import UploadFile
 
 from app.core.exceptions.errors import NotFoundError
 from app.modules.catalog.repositories import ProductRepository
@@ -9,10 +10,7 @@ from app.modules.media.schemas import (
     ProductImageRead,
     ProductImageUpdate,
 )
-from fastapi import UploadFile
-
 from app.modules.media.storage import LocalImageStorage
-
 
 
 class ProductImageService:
@@ -25,7 +23,6 @@ class ProductImageService:
         self.repo = repo
         self.product_repo = product_repo
         self.storage = storage
-
 
     async def upload(
         self,
@@ -69,7 +66,6 @@ class ProductImageService:
 
         return ProductImageRead.model_validate(image)
 
-
     async def get_by_product(
         self,
         product_id: uuid.UUID,
@@ -79,10 +75,7 @@ class ProductImageService:
             raise NotFoundError("Product", str(product_id))
 
         images = await self.repo.get_by_product(product_id)
-        return [
-            ProductImageRead.model_validate(image)
-            for image in images
-        ]
+        return [ProductImageRead.model_validate(image) for image in images]
 
     async def update(
         self,

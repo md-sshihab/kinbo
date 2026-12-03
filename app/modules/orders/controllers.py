@@ -2,8 +2,10 @@ import logging
 from typing import Annotated
 from uuid import UUID
 
-from fastapi import APIRouter, Depends, Query, status
+from fastapi import APIRouter, BackgroundTasks, Depends, Query, status
 
+from app.core.config import get_settings
+from app.db.session import SessionDep
 from app.modules.orders.dependencies import OrderServiceDep
 from app.modules.orders.models import OrderStatus
 from app.modules.orders.schemas import (
@@ -12,21 +14,16 @@ from app.modules.orders.schemas import (
     OrderRead,
     OrderStatusUpdate,
 )
+from app.modules.orders.tasks import (
+    send_order_confirmation_email,
+    send_order_status_email,
+)
 from app.modules.users.dependencies import (
     AdminDep,
     CurrentUserDep,
     require_admin,
 )
-from fastapi import BackgroundTasks
-
-from app.core.config import get_settings
-from app.modules.orders.tasks import (
-    send_order_confirmation_email,
-    send_order_status_email,
-)
-from app.db.session import SessionDep
 from app.modules.users.repositories import UserRepository
-
 
 logger = logging.getLogger(__name__)
 router = APIRouter(
@@ -100,7 +97,6 @@ async def get_all_orders(
         page=page,
         page_size=page_size,
     )
-
 
 
 @router.patch(

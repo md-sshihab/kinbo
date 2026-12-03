@@ -2,13 +2,13 @@ import uuid
 
 from sqlalchemy import select
 from sqlalchemy.ext.asyncio import AsyncSession
+from sqlalchemy.orm import selectinload
 
 from app.modules.shipping.models import (
     ShippingArea,
     ShippingRate,
     ShippingZone,
 )
-from sqlalchemy.orm import selectinload
 
 
 class ShippingRepository:
@@ -59,13 +59,10 @@ class ShippingRepository:
         stmt = (
             select(ShippingArea)
             .where(ShippingArea.name.ilike(name.strip()))
-            .options(
-                selectinload(ShippingArea.zone).selectinload(
-                    ShippingZone.rate
-                )
-            )
+            .options(selectinload(ShippingArea.zone).selectinload(ShippingZone.rate))
         )
         return await self.db_session.scalar(stmt)
+
     async def get_areas_by_zone(
         self,
         zone_id: uuid.UUID,
@@ -93,9 +90,7 @@ class ShippingRepository:
         self,
         zone_id: uuid.UUID,
     ) -> ShippingRate | None:
-        stmt = select(ShippingRate).where(
-            ShippingRate.zone_id == zone_id
-        )
+        stmt = select(ShippingRate).where(ShippingRate.zone_id == zone_id)
         return await self.db_session.scalar(stmt)
 
     async def save_rate(self, rate: ShippingRate) -> ShippingRate:

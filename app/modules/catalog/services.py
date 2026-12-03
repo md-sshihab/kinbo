@@ -1,9 +1,7 @@
-
-from app.core.exceptions.errors import ConflictError, NotFoundError
 from app.core.config import get_settings
+from app.core.exceptions.errors import ConflictError, NotFoundError
 from app.modules.audit_logs.repositories import AuditLogRepository
 from app.modules.brands.repositories import BrandRepository
-from app.modules.categories.repositories import CategoryRepository
 from app.modules.catalog.models import Product
 from app.modules.catalog.repositories import ProductRepository
 from app.modules.catalog.schemas import (
@@ -13,6 +11,7 @@ from app.modules.catalog.schemas import (
     ProductRead,
     ProductUpdate,
 )
+from app.modules.categories.repositories import CategoryRepository
 
 
 class ProductService:
@@ -52,21 +51,23 @@ class ProductService:
 
         product = await self.repo.add(product)
 
-        await self.audit_repo.create({
-            "admin_id": admin_id,
-            "action": "CREATE",
-            "resource_type": "PRODUCT",
-            "resource_id": str(product.id),
-            "description": f"Created product: {product.name}",
-            "new_values": {
-                "name": product.name,
-                "slug": product.slug,
-                "price": str(product.price),
-                "stock": product.stock,
-                "brand_id": str(product.brand_id),
-                "category_id": str(product.category_id),
-            },
-        })
+        await self.audit_repo.create(
+            {
+                "admin_id": admin_id,
+                "action": "CREATE",
+                "resource_type": "PRODUCT",
+                "resource_id": str(product.id),
+                "description": f"Created product: {product.name}",
+                "new_values": {
+                    "name": product.name,
+                    "slug": product.slug,
+                    "price": str(product.price),
+                    "stock": product.stock,
+                    "brand_id": str(product.brand_id),
+                    "category_id": str(product.category_id),
+                },
+            }
+        )
 
         return await self._to_read(product)
 
@@ -108,24 +109,16 @@ class ProductService:
         }
 
         if "brand_id" in update_data:
-            brand = await self.brand_repo.get_by_id(
-                update_data["brand_id"]
-            )
+            brand = await self.brand_repo.get_by_id(update_data["brand_id"])
             if brand is None:
-                raise NotFoundError(
-                    "Brand", str(update_data["brand_id"])
-                )
+                raise NotFoundError("Brand", str(update_data["brand_id"]))
             product.brand = brand
             old_values["brand_id"] = str(product.brand_id)
 
         if "category_id" in update_data:
-            category = await self.category_repo.get_by_id(
-                update_data["category_id"]
-            )
+            category = await self.category_repo.get_by_id(update_data["category_id"])
             if category is None:
-                raise NotFoundError(
-                    "Category", str(update_data["category_id"])
-                )
+                raise NotFoundError("Category", str(update_data["category_id"]))
             product.category = category
             old_values["category_id"] = str(product.category_id)
 
@@ -135,18 +128,19 @@ class ProductService:
 
         product = await self.repo.save(product)
 
-        await self.audit_repo.create({
-            "admin_id": admin_id,
-            "action": "UPDATE",
-            "resource_type": "PRODUCT",
-            "resource_id": str(product.id),
-            "description": f"Updated product: {product.name}",
-            "old_values": old_values,
-            "new_values": {
-                field: str(value)
-                for field, value in update_data.items()
-            },
-        })
+        await self.audit_repo.create(
+            {
+                "admin_id": admin_id,
+                "action": "UPDATE",
+                "resource_type": "PRODUCT",
+                "resource_id": str(product.id),
+                "description": f"Updated product: {product.name}",
+                "old_values": old_values,
+                "new_values": {
+                    field: str(value) for field, value in update_data.items()
+                },
+            }
+        )
 
         return await self._to_read(product)
 
@@ -165,15 +159,17 @@ class ProductService:
         product.is_active = False
         await self.repo.save(product)
 
-        await self.audit_repo.create({
-            "admin_id": admin_id,
-            "action": "ARCHIVE",
-            "resource_type": "PRODUCT",
-            "resource_id": str(product.id),
-            "description": f"Archived product: {product.name}",
-            "old_values": old_values,
-            "new_values": {"is_active": False},
-        })
+        await self.audit_repo.create(
+            {
+                "admin_id": admin_id,
+                "action": "ARCHIVE",
+                "resource_type": "PRODUCT",
+                "resource_id": str(product.id),
+                "description": f"Archived product: {product.name}",
+                "old_values": old_values,
+                "new_values": {"is_active": False},
+            }
+        )
 
     def _product_read_data(self, product: Product) -> dict:
         settings = get_settings()
@@ -216,13 +212,9 @@ class ProductService:
 
     async def _to_read(self, product: Product) -> ProductRead:
         stats = await self.repo.get_rating_stats([product.id])
-        average_rating, review_count = stats.get(
-            product.id, (0.0, 0)
-        )
+        average_rating, review_count = stats.get(product.id, (0.0, 0))
 
-        return ProductRead.model_validate(
-            self._product_read_data(product)
-        ).model_copy(
+        return ProductRead.model_validate(self._product_read_data(product)).model_copy(
             update={
                 "average_rating": round(average_rating, 2),
                 "review_count": review_count,
@@ -233,21 +225,13 @@ class ProductService:
         self,
         products: list[Product],
     ) -> list[ProductRead]:
-        stats = await self.repo.get_rating_stats(
-            [product.id for product in products]
-        )
+        stats = await self.repo.get_rating_stats([product.id for product in products])
 
         return [
-            ProductRead.model_validate(
-                self._product_read_data(product)
-            ).model_copy(
+            ProductRead.model_validate(self._product_read_data(product)).model_copy(
                 update={
-                    "average_rating": round(
-                        stats.get(product.id, (0.0, 0))[0], 2
-                    ),
-                    "review_count": stats.get(
-                        product.id, (0.0, 0)
-                    )[1],
+                    "average_rating": round(stats.get(product.id, (0.0, 0))[0], 2),
+                    "review_count": stats.get(product.id, (0.0, 0))[1],
                 }
             )
             for product in products

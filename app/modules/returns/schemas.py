@@ -1,4 +1,3 @@
-
 from datetime import datetime
 from uuid import UUID
 
@@ -16,6 +15,7 @@ class ReturnCreate(BaseModel):
     order_id: UUID
     reason: str = Field(min_length=10, max_length=1000)
     items: list[ReturnItemCreate] = Field(min_length=1)
+
 
 class ReturnReview(BaseModel):
     status: ReturnStatus

@@ -1,11 +1,9 @@
-
 import uuid
 from pathlib import Path
 
 from fastapi import UploadFile
 
 from app.core.exceptions.errors import ConflictError
-
 
 MEDIA_ROOT = Path("/app/media")
 PRODUCT_IMAGE_DIR = MEDIA_ROOT / "products"
@@ -50,12 +48,13 @@ class LocalImageStorage:
                 "Image content does not match its file type",
             )
 
-        if content_type == "image/webp":
-            if len(content) < 12 or content[8:12] != b"WEBP":
-                raise ConflictError(
-                    "Invalid image",
-                    "Invalid WebP image",
-                )
+        if content_type == "image/webp" and (
+            len(content) < 12 or content[8:12] != b"WEBP"
+        ):
+            raise ConflictError(
+                "Invalid image",
+                "Invalid WebP image",
+            )
 
         PRODUCT_IMAGE_DIR.mkdir(parents=True, exist_ok=True)
 

@@ -1,15 +1,12 @@
 from uuid import UUID
 
-from app.modules.catalog.schemas import ProductRead
+from app.modules.catalog.services import ProductService
 from app.modules.recommendations.repositories import (
     RecommendationRepository,
 )
 from app.modules.recommendations.schemas import (
     RecommendationResponse,
 )
-from app.modules.catalog.dependencies import ProductServiceDep
-from app.modules.catalog.services import ProductService
-
 
 
 class RecommendationService:
@@ -48,11 +45,9 @@ class RecommendationService:
         product_id: UUID,
         limit: int = 10,
     ) -> RecommendationResponse:
-        products = (
-            await self.recommendation_repo.get_frequently_bought_together(
-                product_id,
-                limit,
-            )
+        products = await self.recommendation_repo.get_frequently_bought_together(
+            product_id,
+            limit,
         )
         return await self._build_response(products)
 
@@ -60,9 +55,7 @@ class RecommendationService:
         self,
         limit: int = 10,
     ) -> RecommendationResponse:
-        products = await self.recommendation_repo.get_popular_products(
-            limit
-        )
+        products = await self.recommendation_repo.get_popular_products(limit)
         return await self._build_response(products)
 
     async def get_personalized_products(

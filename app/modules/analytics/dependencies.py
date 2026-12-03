@@ -1,4 +1,3 @@
-
 from typing import Annotated
 
 from fastapi import Depends
@@ -6,10 +5,8 @@ from fastapi import Depends
 from app.db.session import SessionDep
 from app.modules.analytics.repositories import AnalyticsRepository
 from app.modules.analytics.services import AnalyticsService
-
-from app.modules.orders.repositories import OrderRepository
 from app.modules.audit_logs.repositories import AuditLogRepository
-
+from app.modules.orders.repositories import OrderRepository
 
 
 def get_analytics_service(
@@ -20,6 +17,7 @@ def get_analytics_service(
         order_repo=OrderRepository(session),
         audit_log_repo=AuditLogRepository(session),
     )
+
 
 AnalyticsServiceDep = Annotated[
     AnalyticsService,

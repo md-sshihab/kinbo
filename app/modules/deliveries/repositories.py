@@ -1,4 +1,3 @@
-
 from uuid import UUID
 
 from sqlalchemy import func, select
@@ -27,9 +26,7 @@ class DeliveryRepository:
         self,
         delivery_id: UUID,
     ) -> Delivery | None:
-        stmt = select(Delivery).where(
-            Delivery.id == delivery_id
-        )
+        stmt = select(Delivery).where(Delivery.id == delivery_id)
         return await self.db_session.scalar(stmt)
 
     async def get_by_id_for_update(
@@ -48,9 +45,7 @@ class DeliveryRepository:
         self,
         order_id: UUID,
     ) -> Delivery | None:
-        stmt = select(Delivery).where(
-            Delivery.order_id == order_id
-        )
+        stmt = select(Delivery).where(Delivery.order_id == order_id)
         return await self.db_session.scalar(stmt)
 
     async def get_by_user(
@@ -62,9 +57,7 @@ class DeliveryRepository:
         base = (
             select(Delivery)
             .join(Delivery.order)
-            .where(
-                Delivery.order.has(user_id=user_id)
-            )
+            .where(Delivery.order.has(user_id=user_id))
         )
 
         total = await self.db_session.scalar(
@@ -74,8 +67,7 @@ class DeliveryRepository:
         )
 
         stmt = (
-            base
-            .order_by(Delivery.created_at.desc())
+            base.order_by(Delivery.created_at.desc())
             .offset((page - 1) * page_size)
             .limit(page_size)
         )
@@ -111,7 +103,6 @@ class DeliveryRepository:
         await self.db_session.refresh(delivery)
         return delivery
 
-
     async def create_tracking_event(
         self,
         event: DeliveryTrackingEvent,
@@ -127,12 +118,8 @@ class DeliveryRepository:
     ) -> list[DeliveryTrackingEvent]:
         stmt = (
             select(DeliveryTrackingEvent)
-            .where(
-                DeliveryTrackingEvent.delivery_id == delivery_id
-            )
-            .order_by(
-                DeliveryTrackingEvent.created_at.asc()
-            )
+            .where(DeliveryTrackingEvent.delivery_id == delivery_id)
+            .order_by(DeliveryTrackingEvent.created_at.asc())
         )
 
         result = await self.db_session.scalars(stmt)

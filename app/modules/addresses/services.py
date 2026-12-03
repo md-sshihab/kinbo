@@ -1,4 +1,3 @@
-
 import uuid
 
 from app.core.exceptions.errors import NotFoundError

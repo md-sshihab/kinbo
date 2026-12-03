@@ -1,4 +1,3 @@
-
 import uuid
 
 from sqlalchemy import select
@@ -21,9 +20,7 @@ class ProductVariantRepository:
         self,
         variant_id: uuid.UUID,
     ) -> ProductVariant | None:
-        stmt = select(ProductVariant).where(
-            ProductVariant.id == variant_id
-        )
+        stmt = select(ProductVariant).where(ProductVariant.id == variant_id)
         return await self.db_session.scalar(stmt)
 
     async def get_by_id_for_update(

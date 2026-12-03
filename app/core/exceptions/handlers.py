@@ -1,4 +1,3 @@
-
 from fastapi import FastAPI, Request
 from fastapi.responses import JSONResponse
 
@@ -40,9 +39,7 @@ def register_exception_handlers(app: FastAPI) -> None:
     ) -> JSONResponse:
         return JSONResponse(
             status_code=503,
-            content={
-                "detail": "The assistant is unavailable. Try again later."
-            },
+            content={"detail": "The assistant is unavailable. Try again later."},
         )
 
     @app.exception_handler(UnauthorizedError)

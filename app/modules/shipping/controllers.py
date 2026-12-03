@@ -1,4 +1,3 @@
-
 import uuid
 
 from fastapi import APIRouter, Depends, Response, status
@@ -52,6 +51,7 @@ async def get_zone(
 
     if not zone.is_active:
         from app.core.exceptions.errors import NotFoundError
+
         raise NotFoundError("Shipping zone", str(zone_id))
 
     return zone

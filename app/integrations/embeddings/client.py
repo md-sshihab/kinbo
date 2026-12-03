@@ -1,4 +1,3 @@
-
 import logging
 import time
 
@@ -14,28 +13,29 @@ QUERY_PREFIX = "task: search result | query: "
 class EmbeddingClient:
     def __init__(self, base_url: str) -> None:
         self.base_url = base_url.rstrip("/")
+        self.client = httpx.AsyncClient(
+            base_url=self.base_url,
+            timeout=30,
+        )
+
+    async def close(self) -> None:
+        await self.client.aclose()
 
     async def embed(self, text: str) -> list[float]:
         preview = text[:80].replace("\n", " ")
         dots = "..." if len(text) > 80 else ""
 
-        logger.info(
-            f'[embedding] -> model: "{preview}{dots}"'
-        )
+        logger.info(f'[embedding] -> model: "{preview}{dots}"')
 
         started = time.perf_counter()
 
         try:
-            async with httpx.AsyncClient(
-                base_url=self.base_url,
-                timeout=30,
-            ) as client:
-                response = await client.post(
-                    "/embed",
-                    json={"inputs": text},
-                )
-                response.raise_for_status()
-                result = response.json()
+            response = await self.client.post(
+                "/embed",
+                json={"inputs": text},
+            )
+            response.raise_for_status()
+            result = response.json()
 
         except httpx.TimeoutException as exc:
             logger.exception("[embedding] Request timed out")
@@ -63,14 +63,11 @@ class EmbeddingClient:
 
         if len(vector) != EMBEDDING_DIM:
             raise ValueError(
-                f"Expected embedding dimension {EMBEDDING_DIM}, "
-                f"got {len(vector)}"
+                f"Expected embedding dimension {EMBEDDING_DIM}, got {len(vector)}"
             )
 
         ms = (time.perf_counter() - started) * 1000
-        first = ", ".join(
-            str(round(n, 4)) for n in vector[:5]
-        )
+        first = ", ".join(str(round(n, 4)) for n in vector[:5])
 
         logger.info(
             f"[embedding] <- model returned "
@@ -79,16 +76,12 @@ class EmbeddingClient:
 
         return vector
 
-    # The user query or customer question
     async def embed_query(self, question: str) -> list[float]:
         return await self.embed(QUERY_PREFIX + question)
 
-    # Ingested information or actual corpus
     async def embed_document(
         self,
         title: str,
         text: str,
     ) -> list[float]:
-        return await self.embed(
-            f"title: {title} | text: {text}"
-        )
+        return await self.embed(f"title: {title} | text: {text}")

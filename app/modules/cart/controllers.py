@@ -1,8 +1,6 @@
-
-from typing import Annotated
 from uuid import UUID
 
-from fastapi import APIRouter, Depends, status
+from fastapi import APIRouter, status
 
 from app.modules.cart.dependencies import CartServiceDep
 from app.modules.cart.schemas import (
@@ -11,7 +9,6 @@ from app.modules.cart.schemas import (
     CartRead,
 )
 from app.modules.users.dependencies import CurrentUserDep
-
 
 router = APIRouter(
     prefix="/cart",

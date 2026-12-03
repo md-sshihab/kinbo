@@ -1,4 +1,3 @@
-
 from uuid import UUID
 
 from fastapi import APIRouter, Depends, Query, status
@@ -11,7 +10,6 @@ from app.modules.inventory.schemas import (
     LowStockProduct,
 )
 from app.modules.users.dependencies import AdminDep, require_admin
-
 
 router = APIRouter(
     prefix="/inventory",

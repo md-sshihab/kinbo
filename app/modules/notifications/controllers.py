@@ -1,4 +1,3 @@
-
 from typing import Annotated
 from uuid import UUID
 
@@ -10,7 +9,6 @@ from app.modules.notifications.schemas import (
     NotificationRead,
 )
 from app.modules.users.dependencies import CurrentUserDep
-
 
 router = APIRouter(
     prefix="/notifications",

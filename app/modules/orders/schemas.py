@@ -1,9 +1,8 @@
-
 from datetime import datetime
 from decimal import Decimal
 from uuid import UUID
 
-from pydantic import BaseModel, ConfigDict, computed_field, Field
+from pydantic import BaseModel, ConfigDict, Field, computed_field
 
 from app.modules.orders.models import OrderStatus
 
@@ -11,6 +10,7 @@ from app.modules.orders.models import OrderStatus
 class OrderCreate(BaseModel):
     address_id: UUID
     coupon_code: str | None = Field(default=None, min_length=3, max_length=50)
+
 
 class OrderStatusUpdate(BaseModel):
     status: OrderStatus
@@ -29,6 +29,7 @@ class OrderItemRead(BaseModel):
     product_name: str
     quantity: int
     unit_price: Decimal
+
     @computed_field
     @property
     def subtotal(self) -> Decimal:

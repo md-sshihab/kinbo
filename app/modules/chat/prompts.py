@@ -1,4 +1,3 @@
-
 SYSTEM_PROMPT = """You are Kinbo's sales assistant. Kinbo is an online gadget store in Bangladesh that sells phones, laptops, tablets and accessories.
 
 Rules:

@@ -1,6 +1,7 @@
 import enum
 import uuid
 from decimal import Decimal
+from typing import TYPE_CHECKING
 
 from sqlalchemy import (
     CheckConstraint,
@@ -13,6 +14,9 @@ from sqlalchemy import (
 from sqlalchemy.orm import Mapped, mapped_column, relationship
 
 from app.db.base import Base, TimeStampMixin
+
+if TYPE_CHECKING:
+    from app.modules.payments.models import Payment
 
 
 class RefundStatus(str, enum.Enum):

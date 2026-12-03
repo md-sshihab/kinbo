@@ -1,4 +1,3 @@
-
 from uuid import UUID
 
 from sqlalchemy import select
@@ -51,7 +50,6 @@ class PaymentRepository:
         )
         return await self.db_session.scalar(stmt)
 
-
     async def get_all(
         self,
         page: int,
@@ -59,9 +57,7 @@ class PaymentRepository:
     ) -> tuple[list[Payment], int]:
         from sqlalchemy import func
 
-        total = await self.db_session.scalar(
-            select(func.count()).select_from(Payment)
-        )
+        total = await self.db_session.scalar(select(func.count()).select_from(Payment))
 
         stmt = (
             select(Payment)

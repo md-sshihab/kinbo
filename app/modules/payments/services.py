@@ -1,12 +1,14 @@
 import hashlib
 import hmac
-from uuid import UUID
 from decimal import Decimal
+from uuid import UUID
 
 import httpx
 
 from app.core.config import get_settings
 from app.core.exceptions.errors import ConflictError, NotFoundError
+from app.modules.notifications.models import Notification, NotificationType
+from app.modules.notifications.repositories import NotificationRepository
 from app.modules.orders.models import OrderStatus
 from app.modules.orders.repositories import OrderRepository
 from app.modules.payments.models import (
@@ -22,8 +24,6 @@ from app.modules.payments.schemas import (
     PaymentStatusUpdate,
 )
 from app.modules.users.repositories import UserRepository
-from app.modules.notifications.repositories import NotificationRepository
-from app.modules.notifications.models import Notification, NotificationType
 
 
 class PaymentService:
@@ -59,9 +59,7 @@ class PaymentService:
                 "Cannot create payment for a cancelled order",
             )
 
-        existing_payment = await self.payment_repo.get_by_order_id(
-            order_id
-        )
+        existing_payment = await self.payment_repo.get_by_order_id(order_id)
 
         if existing_payment is not None:
             raise ConflictError(
@@ -87,9 +85,7 @@ class PaymentService:
     ) -> PaymentInitiateResponse:
         settings = get_settings()
 
-        payment = await self.payment_repo.get_by_id_for_update(
-            payment_id
-        )
+        payment = await self.payment_repo.get_by_id_for_update(payment_id)
 
         if payment is None:
             raise NotFoundError("Payment", str(payment_id))
@@ -140,31 +136,19 @@ class PaymentService:
         backend_url = settings.BACKEND_PUBLIC_URL.rstrip("/")
         tran_id = payment.id.hex[:30]
 
-        product_names = ", ".join(
-            item.product_name for item in order.items
-        )
+        product_names = ", ".join(item.product_name for item in order.items)
 
         payload = {
             "store_id": settings.SSLCOMMERZ_STORE_ID,
-            "store_passwd": (
-                settings.SSLCOMMERZ_STORE_PASSWORD.get_secret_value()
-            ),
+            "store_passwd": (settings.SSLCOMMERZ_STORE_PASSWORD.get_secret_value()),
             "total_amount": str(payment.amount),
             "currency": "BDT",
             "tran_id": tran_id,
             "value_a": str(payment.id),
-            "success_url": (
-                f"{backend_url}/api/v1/payments/sslcommerz/success"
-            ),
-            "fail_url": (
-                f"{backend_url}/api/v1/payments/sslcommerz/fail"
-            ),
-            "cancel_url": (
-                f"{backend_url}/api/v1/payments/sslcommerz/cancel"
-            ),
-            "ipn_url": (
-                f"{backend_url}/api/v1/payments/sslcommerz/ipn"
-            ),
+            "success_url": (f"{backend_url}/api/v1/payments/sslcommerz/success"),
+            "fail_url": (f"{backend_url}/api/v1/payments/sslcommerz/fail"),
+            "cancel_url": (f"{backend_url}/api/v1/payments/sslcommerz/cancel"),
+            "ipn_url": (f"{backend_url}/api/v1/payments/sslcommerz/ipn"),
             "cus_name": user.full_name,
             "cus_email": user.email,
             "cus_add1": order.shipping_address[:50],
@@ -199,9 +183,7 @@ class PaymentService:
         if (
             result.get("status") != "SUCCESS"
             or not gateway_url
-            or not gateway_url.startswith(
-                f"{settings.SSLCOMMERZ_BASE_URL}/"
-            )
+            or not gateway_url.startswith(f"{settings.SSLCOMMERZ_BASE_URL}/")
         ):
             raise ConflictError(
                 "SSLCommerz",
@@ -214,15 +196,11 @@ class PaymentService:
         payment.provider = "sslcommerz"
         await self.payment_repo.save(payment)
 
-
-
-
         return PaymentInitiateResponse(
             payment_id=payment.id,
             gateway_url=gateway_url,
             status=payment.status,
         )
-
 
     def verify_sslcommerz_ipn_signature(
         self,
@@ -245,33 +223,20 @@ class PaymentService:
         ):
             return False
 
-        data = {
-            key: payload[key]
-            for key in keys
-        }
+        data = {key: payload[key] for key in keys}
 
-        store_password = (
-            settings.SSLCOMMERZ_STORE_PASSWORD.get_secret_value()
-        )
+        store_password = settings.SSLCOMMERZ_STORE_PASSWORD.get_secret_value()
 
-        data["store_passwd"] = hashlib.md5(
-            store_password.encode("utf-8")
-        ).hexdigest()
+        data["store_passwd"] = hashlib.md5(store_password.encode("utf-8")).hexdigest()
 
-        hash_string = "&".join(
-            f"{key}={data[key]}"
-            for key in sorted(data)
-        )
+        hash_string = "&".join(f"{key}={data[key]}" for key in sorted(data))
 
-        expected_sign = hashlib.md5(
-            hash_string.encode("utf-8")
-        ).hexdigest()
+        expected_sign = hashlib.md5(hash_string.encode("utf-8")).hexdigest()
 
         return hmac.compare_digest(
             expected_sign,
             verify_sign,
         )
-
 
     async def validate_sslcommerz_payment(
         self,
@@ -332,9 +297,7 @@ class PaymentService:
                 "Invalid payment reference",
             )
 
-        payment = await self.payment_repo.get_by_id_for_update(
-            payment_id
-        )
+        payment = await self.payment_repo.get_by_id_for_update(payment_id)
 
         if payment is None:
             raise NotFoundError("Payment", str(payment_id))
@@ -400,9 +363,7 @@ class PaymentService:
                 "Payment is not pending",
             )
 
-        order = await self.order_repo.get_by_id_for_update(
-            payment.order_id
-        )
+        order = await self.order_repo.get_by_id_for_update(payment.order_id)
 
         if order is None:
             raise NotFoundError("Order", str(payment.order_id))
@@ -443,8 +404,6 @@ class PaymentService:
 
         return PaymentRead.model_validate(payment)
 
-
-
     async def get_payment(
         self,
         order_id: UUID,
@@ -461,7 +420,6 @@ class PaymentService:
 
         if order is None:
             raise NotFoundError("Order", str(order_id))
-
 
         payment = await self.payment_repo.get_by_order_id(order_id)
 
@@ -481,22 +439,16 @@ class PaymentService:
         )
 
         return (
-            [
-                PaymentRead.model_validate(payment)
-                for payment in payments
-            ],
+            [PaymentRead.model_validate(payment) for payment in payments],
             total,
         )
-
 
     async def update_status(
         self,
         payment_id: UUID,
         data: PaymentStatusUpdate,
     ) -> PaymentRead:
-        payment = await self.payment_repo.get_by_id_for_update(
-            payment_id
-        )
+        payment = await self.payment_repo.get_by_id_for_update(payment_id)
 
         if payment is None:
             raise NotFoundError("Payment", str(payment_id))
@@ -518,7 +470,6 @@ class PaymentService:
             )
 
         if data.status == PaymentStatus.PAID:
-
             if payment.method == PaymentMethod.ONLINE:
                 raise ConflictError(
                     "Payment",
@@ -526,9 +477,7 @@ class PaymentService:
                 )
 
             if payment.method == PaymentMethod.COD:
-                order = await self.order_repo.get_by_id(
-                    payment.order_id
-                )
+                order = await self.order_repo.get_by_id(payment.order_id)
 
                 if order is None:
                     raise NotFoundError(
@@ -555,9 +504,7 @@ class PaymentService:
                         "Provider is required for online payment",
                     )
 
-                order = await self.order_repo.get_by_id_for_update(
-                    payment.order_id
-                )
+                order = await self.order_repo.get_by_id_for_update(payment.order_id)
 
                 if order is None:
                     raise NotFoundError(

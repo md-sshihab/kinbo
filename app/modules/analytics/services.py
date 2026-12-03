@@ -1,8 +1,9 @@
 from datetime import date
+
 from app.modules.analytics.repositories import AnalyticsRepository
 from app.modules.analytics.schemas import AdminDashboardResponse
-from app.modules.orders.repositories import OrderRepository
 from app.modules.audit_logs.repositories import AuditLogRepository
+from app.modules.orders.repositories import OrderRepository
 
 
 class AnalyticsService:
@@ -21,14 +22,9 @@ class AnalyticsService:
 
         user_stats = await self.analytics_repo.get_user_activity_stats()
 
-        order_statuses = (
-            await self.analytics_repo.get_order_status_report()
-        )
+        order_statuses = await self.analytics_repo.get_order_status_report()
 
-        recent_orders, _ = await self.order_repo.get_all(
-            page=1,
-            page_size=5,
-        )
+        recent_orders = await self.order_repo.get_recent(limit=5)
 
         recent_activities = await self.audit_log_repo.get_all(
             limit=5,
@@ -74,6 +70,7 @@ class AnalyticsService:
     ):
         if start_date > end_date:
             from app.core.exceptions.errors import ValidationError
+
             raise ValidationError("start_date cannot be after end_date")
 
         return await self.analytics_repo.get_sales_report(

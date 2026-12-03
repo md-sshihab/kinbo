@@ -1,4 +1,3 @@
-
 from datetime import date
 from typing import Annotated, Literal
 
@@ -13,12 +12,12 @@ from app.modules.analytics.schemas import (
 )
 from app.modules.users.dependencies import require_admin
 
-
 router = APIRouter(
     prefix="/analytics",
     tags=["Analytics"],
     dependencies=[Depends(require_admin)],
 )
+
 
 @router.get(
     "/dashboard",
@@ -155,13 +154,15 @@ async def export_sales_report(
         for item in report["items"]
     ]
 
-    rows.append([
-        "TOTAL",
-        sum(item["total_orders"] for item in report["items"]),
-        str(report["total_revenue"]),
-        str(report["total_refunds"]),
-        str(report["net_revenue"]),
-    ])
+    rows.append(
+        [
+            "TOTAL",
+            sum(item["total_orders"] for item in report["items"]),
+            str(report["total_revenue"]),
+            str(report["total_refunds"]),
+            str(report["net_revenue"]),
+        ]
+    )
 
     content, media_type, filename = build_export_file(
         title=f"sales_report_{period}",

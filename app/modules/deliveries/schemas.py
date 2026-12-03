@@ -1,4 +1,3 @@
-
 from datetime import datetime
 from uuid import UUID
 
@@ -21,6 +20,7 @@ class DeliveryStatusUpdate(BaseModel):
     status: DeliveryStatus
     failed_reason: str | None = Field(default=None, max_length=1000)
 
+
 class DeliveryTrackingEventCreate(BaseModel):
     description: str | None = Field(
         default=None,
@@ -41,6 +41,7 @@ class DeliveryTrackingEventRead(BaseModel):
     description: str | None
     location: str | None
     created_at: datetime
+
 
 class DeliveryRead(BaseModel):
     model_config = ConfigDict(from_attributes=True)

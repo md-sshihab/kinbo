@@ -1,6 +1,5 @@
-
-from datetime import datetime, timezone
-from decimal import Decimal, ROUND_HALF_UP
+from datetime import UTC, datetime
+from decimal import ROUND_HALF_UP, Decimal
 from uuid import UUID
 
 from app.core.exceptions.errors import ConflictError, NotFoundError
@@ -82,9 +81,7 @@ class CouponService:
         data: CouponUpdate,
         admin_id: UUID,
     ) -> CouponRead:
-        coupon = await self.coupon_repo.get_by_id_for_update(
-            coupon_id
-        )
+        coupon = await self.coupon_repo.get_by_id_for_update(coupon_id)
 
         if coupon is None:
             raise NotFoundError("Coupon", str(coupon_id))
@@ -118,34 +115,21 @@ class CouponService:
             and discount_value is not None
             and discount_value > 100
         ):
-            raise ValueError(
-                "Percentage discount cannot exceed 100."
-            )
+            raise ValueError("Percentage discount cannot exceed 100.")
 
         starts_at = updates.get("starts_at", coupon.starts_at)
         expires_at = updates.get("expires_at", coupon.expires_at)
 
-        if (
-            starts_at is not None
-            and expires_at is not None
-            and expires_at <= starts_at
-        ):
-            raise ValueError(
-                "Expiry must be after start date."
-            )
+        if starts_at is not None and expires_at is not None and expires_at <= starts_at:
+            raise ValueError("Expiry must be after start date.")
 
         usage_limit = updates.get(
             "usage_limit",
             coupon.usage_limit,
         )
 
-        if (
-            usage_limit is not None
-            and usage_limit < coupon.usage_count
-        ):
-            raise ValueError(
-                "Usage limit cannot be less than current usage count."
-            )
+        if usage_limit is not None and usage_limit < coupon.usage_count:
+            raise ValueError("Usage limit cannot be less than current usage count.")
 
         for field, value in updates.items():
             setattr(coupon, field, value)
@@ -184,9 +168,7 @@ class CouponService:
         coupon_id: UUID,
         admin_id: UUID,
     ) -> None:
-        coupon = await self.coupon_repo.get_by_id_for_update(
-            coupon_id
-        )
+        coupon = await self.coupon_repo.get_by_id_for_update(coupon_id)
 
         if coupon is None:
             raise NotFoundError("Coupon", str(coupon_id))
@@ -237,10 +219,7 @@ class CouponService:
         )
 
         return CouponList(
-            items=[
-                CouponRead.model_validate(item)
-                for item in items
-            ],
+            items=[CouponRead.model_validate(item) for item in items],
             total=total,
         )
 
@@ -250,14 +229,12 @@ class CouponService:
         code: str,
         order_amount: Decimal,
     ) -> CouponApplyRead:
-        coupon = await self.coupon_repo.get_by_code(
-            code.strip().upper()
-        )
+        coupon = await self.coupon_repo.get_by_code(code.strip().upper())
 
         if coupon is None:
             raise NotFoundError("Coupon", code)
 
-        now = datetime.now(timezone.utc)
+        now = datetime.now(UTC)
 
         if not coupon.is_active:
             raise ConflictError("Inactive coupon", coupon.code)
@@ -265,10 +242,7 @@ class CouponService:
         if now < coupon.starts_at or now >= coupon.expires_at:
             raise ConflictError("Expired or unavailable coupon", coupon.code)
 
-        if (
-            coupon.usage_limit is not None
-            and coupon.usage_count >= coupon.usage_limit
-        ):
+        if coupon.usage_limit is not None and coupon.usage_count >= coupon.usage_limit:
             raise ConflictError("Coupon usage limit reached", coupon.code)
 
         if order_amount < coupon.min_order_amount:
@@ -278,9 +252,7 @@ class CouponService:
             )
 
         if coupon.discount_type == DiscountType.PERCENTAGE:
-            discount = (
-                order_amount * coupon.discount_value / Decimal("100")
-            )
+            discount = order_amount * coupon.discount_value / Decimal(100)
         else:
             discount = coupon.discount_value
 

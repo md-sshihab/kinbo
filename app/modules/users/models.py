@@ -1,17 +1,21 @@
-
-import uuid
 import enum
+import uuid
 from datetime import datetime
+from typing import TYPE_CHECKING
 
 from sqlalchemy import (
     Boolean,
-    String,
-    Enum,
     DateTime,
+    Enum,
     ForeignKey,
+    String,
 )
-from app.db.base import Base, TimeStampMixin
 from sqlalchemy.orm import Mapped, mapped_column, relationship
+
+from app.db.base import Base, TimeStampMixin
+
+if TYPE_CHECKING:
+    from app.modules.addresses.models import Address
 
 
 class Role(str, enum.Enum):
@@ -75,9 +79,7 @@ class User(Base, TimeStampMixin):
             Role,
             native_enum=False,
             length=20,
-            values_callable=lambda e: [
-                member.value for member in e
-            ],
+            values_callable=lambda e: [member.value for member in e],
         ),
         default=Role.CUSTOMER,
         server_default=Role.CUSTOMER.value,
@@ -94,9 +96,7 @@ class User(Base, TimeStampMixin):
         cascade="all, delete-orphan",
     )
 
-    email_verification_tokens: Mapped[
-        list["EmailVerificationToken"]
-    ] = relationship(
+    email_verification_tokens: Mapped[list["EmailVerificationToken"]] = relationship(
         back_populates="user",
         cascade="all, delete-orphan",
     )

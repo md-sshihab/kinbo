@@ -1,4 +1,3 @@
-
 import csv
 from io import BytesIO
 from typing import Any
@@ -17,8 +16,6 @@ def build_export_file(
     output = BytesIO()
 
     if file_format == "csv":
-        text_output = BytesIO()
-
         import io
 
         csv_text = io.StringIO()
@@ -61,10 +58,7 @@ def build_export_file(
         worksheet.auto_filter.ref = worksheet.dimensions
 
         for column in worksheet.columns:
-            max_length = max(
-                len(str(cell.value or ""))
-                for cell in column
-            )
+            max_length = max(len(str(cell.value or "")) for cell in column)
             column_letter = column[0].column_letter
             worksheet.column_dimensions[column_letter].width = min(
                 max(max_length + 2, 12),
@@ -73,10 +67,7 @@ def build_export_file(
 
         workbook.save(output)
 
-        media_type = (
-            "application/vnd.openxmlformats-officedocument."
-            "spreadsheetml.sheet"
-        )
+        media_type = "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet"
         filename = f"{title}.xlsx"
 
     else:

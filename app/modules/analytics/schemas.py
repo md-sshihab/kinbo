@@ -61,6 +61,7 @@ class CouponPerformanceReport(BaseModel):
     total_discount: Decimal
     total_revenue: Decimal
 
+
 class AdminDashboardResponse(BaseModel):
     overview: AnalyticsOverview
     active_users: int

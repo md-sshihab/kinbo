@@ -1,11 +1,11 @@
-
+from datetime import UTC, datetime
+from decimal import ROUND_HALF_UP, Decimal
 from uuid import UUID
-from datetime import datetime, timezone
-from decimal import Decimal, ROUND_HALF_UP
 
 from app.core.exceptions.errors import ConflictError, NotFoundError
 from app.modules.addresses.repositories import AddressRepository
 from app.modules.audit_logs.repositories import AuditLogRepository
+from app.modules.bundles.repositories import ProductBundleRepository
 from app.modules.cart.repositories import CartRepository
 from app.modules.catalog.repositories import ProductRepository
 from app.modules.coupons.models import CouponUsage, DiscountType
@@ -25,7 +25,6 @@ from app.modules.payments.models import PaymentMethod, PaymentStatus
 from app.modules.payments.repositories import PaymentRepository
 from app.modules.shipping.repositories import ShippingRepository
 from app.modules.variants.repositories import ProductVariantRepository
-from app.modules.bundles.repositories import ProductBundleRepository
 
 
 class OrderService:
@@ -106,9 +105,7 @@ class OrderService:
         if address is None or address.user_id != user_id:
             raise NotFoundError("Address", str(data.address_id))
 
-        shipping_area = await self.shipping_repo.get_area_by_name(
-            address.city
-        )
+        shipping_area = await self.shipping_repo.get_area_by_name(address.city)
 
         if shipping_area is None or not shipping_area.zone.is_active:
             raise ConflictError(
@@ -148,7 +145,7 @@ class OrderService:
             if coupon is None:
                 raise NotFoundError("Coupon", data.coupon_code)
 
-            now = datetime.now(timezone.utc)
+            now = datetime.now(UTC)
 
             if not coupon.is_active:
                 raise ConflictError("Inactive coupon", coupon.code)
@@ -173,161 +170,152 @@ class OrderService:
         bundle_discount_amount = Decimal("0.00")
 
         for cart_item in cart.items:
+            # Bundle cart item
+            if cart_item.bundle_id is not None:
+                bundle = await self.bundle_repo.get_by_id_for_update(
+                    cart_item.bundle_id
+                )
 
-                # Bundle cart item
-                if cart_item.bundle_id is not None:
-                    bundle = await self.bundle_repo.get_by_id_for_update(
-                        cart_item.bundle_id
+                if bundle is None or not bundle.is_active:
+                    raise ConflictError(
+                        "Inactive or unavailable bundle",
+                        str(cart_item.bundle_id),
                     )
 
-                    if bundle is None or not bundle.is_active:
-                        raise ConflictError(
-                            "Inactive or unavailable bundle",
-                            str(cart_item.bundle_id),
-                        )
-
-                    if len(bundle.items) < 2:
-                        raise ConflictError(
-                            "Invalid bundle",
-                            bundle.name,
-                        )
-
-                    bundle_subtotal = Decimal("0.00")
-
-                    for bundle_item in bundle.items:
-                        product = await self.product_repo.get_by_id_for_update(
-                            bundle_item.product_id
-                        )
-
-                        if product is None:
-                            raise NotFoundError(
-                                "Product",
-                                str(bundle_item.product_id),
-                            )
-
-                        if not product.is_active:
-                            raise ConflictError(
-                                "Inactive product",
-                                product.name,
-                            )
-
-                        required_quantity = (
-                            bundle_item.quantity * cart_item.quantity
-                        )
-
-                        if product.stock < required_quantity:
-                            raise ConflictError(
-                                "Insufficient stock",
-                                product.name,
-                            )
-
-                        product.stock -= required_quantity
-
-                        order_items.append(
-                            OrderItem(
-                                product_id=product.id,
-                                variant_id=None,
-                                variant_name=None,
-                                variant_sku=None,
-                                bundle_id=bundle.id,
-                                bundle_name=bundle.name,
-                                product_name=product.name,
-                                quantity=required_quantity,
-                                unit_price=product.price,
-                            )
-                        )
-
-                        bundle_subtotal += (
-                            product.price * required_quantity
-                        )
-
-                    if bundle.discount_type.value == "percentage":
-                        bundle_discount = (
-                            bundle_subtotal
-                            * bundle.discount_value
-                            / Decimal("100")
-                        )
-                    else:
-                        bundle_discount = (
-                            bundle.discount_value * cart_item.quantity
-                        )
-
-                    bundle_discount = min(
-                        bundle_discount,
-                        bundle_subtotal,
-                    ).quantize(
-                        Decimal("0.01"),
-                        rounding=ROUND_HALF_UP,
+                if len(bundle.items) < 2:
+                    raise ConflictError(
+                        "Invalid bundle",
+                        bundle.name,
                     )
 
-                    bundle_discount_amount += bundle_discount
-                    subtotal_amount += bundle_subtotal
+                bundle_subtotal = Decimal("0.00")
 
-                # Normal product or variant cart item
-                else:
+                for bundle_item in bundle.items:
                     product = await self.product_repo.get_by_id_for_update(
-                        cart_item.product_id
+                        bundle_item.product_id
                     )
 
                     if product is None:
                         raise NotFoundError(
                             "Product",
-                            str(cart_item.product_id),
+                            str(bundle_item.product_id),
                         )
 
-                    variant = None
-
-                    if cart_item.variant_id is not None:
-                        variant = await self.variant_repo.get_by_id_for_update(
-                            cart_item.variant_id
+                    if not product.is_active:
+                        raise ConflictError(
+                            "Inactive product",
+                            product.name,
                         )
 
-                        if variant is None or variant.product_id != product.id:
-                            raise NotFoundError(
-                                "Product variant",
-                                str(cart_item.variant_id),
-                            )
+                    required_quantity = bundle_item.quantity * cart_item.quantity
 
-                        if not variant.is_active:
-                            raise ConflictError(
-                                "Inactive variant",
-                                variant.name,
-                            )
+                    if product.stock < required_quantity:
+                        raise ConflictError(
+                            "Insufficient stock",
+                            product.name,
+                        )
 
-                        if variant.stock < cart_item.quantity:
-                            raise ConflictError(
-                                "Insufficient stock",
-                                variant.name,
-                            )
-
-                        variant.stock -= cart_item.quantity
-                        unit_price = variant.price
-
-                    else:
-                        if product.stock < cart_item.quantity:
-                            raise ConflictError(
-                                "Insufficient stock",
-                                product.name,
-                            )
-
-                        product.stock -= cart_item.quantity
-                        unit_price = product.price
+                    product.stock -= required_quantity
 
                     order_items.append(
                         OrderItem(
                             product_id=product.id,
-                            variant_id=variant.id if variant else None,
-                            variant_name=variant.name if variant else None,
-                            variant_sku=variant.sku if variant else None,
-                            bundle_id=None,
-                            bundle_name=None,
+                            variant_id=None,
+                            variant_name=None,
+                            variant_sku=None,
+                            bundle_id=bundle.id,
+                            bundle_name=bundle.name,
                             product_name=product.name,
-                            quantity=cart_item.quantity,
-                            unit_price=unit_price,
+                            quantity=required_quantity,
+                            unit_price=product.price,
                         )
                     )
 
-                    subtotal_amount += unit_price * cart_item.quantity
+                    bundle_subtotal += product.price * required_quantity
+
+                if bundle.discount_type.value == "percentage":
+                    bundle_discount = (
+                        bundle_subtotal * bundle.discount_value / Decimal(100)
+                    )
+                else:
+                    bundle_discount = bundle.discount_value * cart_item.quantity
+
+                bundle_discount = min(
+                    bundle_discount,
+                    bundle_subtotal,
+                ).quantize(
+                    Decimal("0.01"),
+                    rounding=ROUND_HALF_UP,
+                )
+
+                bundle_discount_amount += bundle_discount
+                subtotal_amount += bundle_subtotal
+
+            # Normal product or variant cart item
+            else:
+                product = await self.product_repo.get_by_id_for_update(
+                    cart_item.product_id
+                )
+
+                if product is None:
+                    raise NotFoundError(
+                        "Product",
+                        str(cart_item.product_id),
+                    )
+
+                variant = None
+
+                if cart_item.variant_id is not None:
+                    variant = await self.variant_repo.get_by_id_for_update(
+                        cart_item.variant_id
+                    )
+
+                    if variant is None or variant.product_id != product.id:
+                        raise NotFoundError(
+                            "Product variant",
+                            str(cart_item.variant_id),
+                        )
+
+                    if not variant.is_active:
+                        raise ConflictError(
+                            "Inactive variant",
+                            variant.name,
+                        )
+
+                    if variant.stock < cart_item.quantity:
+                        raise ConflictError(
+                            "Insufficient stock",
+                            variant.name,
+                        )
+
+                    variant.stock -= cart_item.quantity
+                    unit_price = variant.price
+
+                else:
+                    if product.stock < cart_item.quantity:
+                        raise ConflictError(
+                            "Insufficient stock",
+                            product.name,
+                        )
+
+                    product.stock -= cart_item.quantity
+                    unit_price = product.price
+
+                order_items.append(
+                    OrderItem(
+                        product_id=product.id,
+                        variant_id=variant.id if variant else None,
+                        variant_name=variant.name if variant else None,
+                        variant_sku=variant.sku if variant else None,
+                        bundle_id=None,
+                        bundle_name=None,
+                        product_name=product.name,
+                        quantity=cart_item.quantity,
+                        unit_price=unit_price,
+                    )
+                )
+
+                subtotal_amount += unit_price * cart_item.quantity
 
         bundle_discount_amount = bundle_discount_amount.quantize(
             Decimal("0.01"),
@@ -345,9 +333,7 @@ class OrderService:
 
             if coupon.discount_type == DiscountType.PERCENTAGE:
                 discount_amount = (
-                    coupon_base_amount
-                    * coupon.discount_value
-                    / Decimal("100")
+                    coupon_base_amount * coupon.discount_value / Decimal(100)
                 )
             else:
                 discount_amount = coupon.discount_value
@@ -370,11 +356,7 @@ class OrderService:
 
         shipping_amount = shipping_rate.shipping_fee
 
-        discounted_amount = (
-            subtotal_amount
-            - bundle_discount_amount
-            - discount_amount
-        )
+        discounted_amount = subtotal_amount - bundle_discount_amount - discount_amount
 
         if (
             shipping_rate.free_shipping_threshold is not None
@@ -432,9 +414,7 @@ class OrderService:
                     "status": saved_order.status.value,
                     "total_amount": str(saved_order.total_amount),
                     "discount_amount": str(saved_order.discount_amount),
-                    "bundle_discount_amount": str(
-                        saved_order.bundle_discount_amount
-                    ),
+                    "bundle_discount_amount": str(saved_order.bundle_discount_amount),
                     "shipping_amount": str(saved_order.shipping_amount),
                     "coupon_code": saved_order.coupon_code,
                     "item_count": len(saved_order.items),
@@ -505,9 +485,7 @@ class OrderService:
         status: OrderStatus,
         admin_id: UUID,
     ) -> OrderRead:
-        payment = await self.payment_repo.get_by_order_id_for_update(
-            order_id
-        )
+        payment = await self.payment_repo.get_by_order_id_for_update(order_id)
 
         order = await self.order_repo.get_by_id_for_update(order_id)
 
@@ -551,25 +529,29 @@ class OrderService:
                     "Cannot cancel an order after delivery has been created.",
                 )
 
-            if payment is not None:
-                if payment.method == PaymentMethod.ONLINE:
-                    if payment.status == PaymentStatus.PENDING:
-                        raise ConflictError(
-                            "Order",
-                            "Cannot cancel an order with a pending online payment. Resolve the payment first.",
-                        )
+            if (
+                payment is not None
+                and payment.method == PaymentMethod.ONLINE
+                and payment.status == PaymentStatus.PENDING
+            ):
+                raise ConflictError(
+                    "Order",
+                    "Cannot cancel an order with a pending online payment. Resolve the payment first.",
+                )
 
-                    if payment.status == PaymentStatus.PAID:
-                        raise ConflictError(
-                            "Order",
-                            "Cannot cancel an order with a paid online payment. Complete the refund first.",
-                        )
+            if (
+                payment is not None
+                and payment.method == PaymentMethod.ONLINE
+                and payment.status == PaymentStatus.PAID
+            ):
+                raise ConflictError(
+                    "Order",
+                    "Cannot cancel an order with a paid online payment. Complete the refund first.",
+                )
 
             for item in order.items:
-                product = (
-                    await self.product_repo.get_by_id_for_stock_for_update(
-                        item.product_id
-                    )
+                product = await self.product_repo.get_by_id_for_stock_for_update(
+                    item.product_id
                 )
 
                 if product is not None:
@@ -597,11 +579,7 @@ class OrderService:
         await self.order_repo.save(order)
 
         # Audit log: Admin changed order status
-        action = (
-            "CANCEL"
-            if status == OrderStatus.CANCELLED
-            else "STATUS_CHANGE"
-        )
+        action = "CANCEL" if status == OrderStatus.CANCELLED else "STATUS_CHANGE"
 
         await self.audit_repo.create(
             {
